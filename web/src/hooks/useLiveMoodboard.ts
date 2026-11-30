@@ -1,119 +1,47 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSpeechRecognition } from './useSpeechRecognition';
-import { demoEvents } from '../data/demoEvents';
+import { DATA_AI_WS_URL, DataAiSocket } from '../services/dataAiSocket';
+import type { SocketState } from '../services/dataAiSocket';
 import type {
-  DemoStatus,
+  MeetingStatus,
   Insight,
   InsightState,
   Keyword,
   MoodboardImage,
 } from '../types/moodboard';
-import type { SocketState } from '../services/dataAiSocket';
 
 const WAITING: InsightState = {
-  text: 'Parlez : les inspirations apparaîtront selon vos mots.',
+  text: 'Les intentions apparaîtront après réception d’une analyse du serveur.',
   origin: null,
   sources: [],
 };
 
-const THEMES: { pattern: RegExp; ids: string[] }[] = [
-  {
-    pattern: /rose|jasmin|fleur|floral|parfum|lavande/i,
-    ids: ['flowers', 'botanical'],
-  },
-  {
-    pattern: /forêt|bois|nature|naturel|vert|végétal|rustique/i,
-    ids: ['forest', 'botanical'],
-  },
-  {
-    pattern: /frais|fraîcheur|léger|menthe|feuille/i,
-    ids: ['botanical', 'ocean'],
-  },
-  {
-    pattern: /mer|océan|plage|été|estival|soleil|vacances/i,
-    ids: ['ocean', 'mineral'],
-  },
-  { pattern: /doux|douceur|coton|lin|sucré|crème/i, ids: ['linen', 'flowers'] },
-  { pattern: /pierre|minéral|roche|terre|brut/i, ids: ['mineral', 'forest'] },
-];
-
-const IMAGE_NAMES: Record<string, string> = {
-  flowers: 'Inspiration florale',
-  forest: 'Forêt naturelle',
-  botanical: 'Fraîcheur végétale',
-  linen: 'Douceur et légèreté',
-  ocean: 'Évasion marine',
-  mineral: 'Univers minéral',
-};
-
 export function useLiveMoodboard() {
-  const [status, setStatus] = useState<DemoStatus>('idle');
+  const [status, setStatus] = useState<MeetingStatus>('idle');
   const [images, setImages] = useState<MoodboardImage[]>([]);
   const [keywords, setKeywords] = useState<Keyword[]>([]);
   const [insight, setInsight] = useState<InsightState>(WAITING);
   const [insights, setInsights] = useState<Insight[]>([]);
   const [error, setError] = useState('');
-  const [socketState] = useState<SocketState>('connected');
-  const statusRef = useRef<DemoStatus>('idle');
-  const seenRef = useRef(new Set<string>());
+  const [socketState, setSocketState] = useState<SocketState>('disconnected');
+  const [segmentCount, setSegmentCount] = useState(0);
+  const statusRef = useRef<MeetingStatus>('idle');
+  const socketRef = useRef<DataAiSocket | null>(null);
+  const seenAnalyses = useRef(new Set<string>());
   const removedRef = useRef(new Set<string>());
+
+  useEffect(
+    () => () => {
+      socketRef.current?.close();
+      socketRef.current = null;
+    },
+    [],
+  );
 
   const onFinal = useCallback((text: string) => {
     if (statusRef.current !== 'running' || !text.trim()) return;
-    const matching = THEMES.filter((theme) => theme.pattern.test(text));
-    const ids = matching.length
-      ? matching.flatMap((theme) => theme.ids)
-      : ['botanical', 'flowers'];
-    const uniqueIds = [...new Set(ids)];
-    setImages((previous) => {
-      const added = uniqueIds
-        .filter((id) => !seenRef.current.has(id) && !removedRef.current.has(id))
-        .map((id): MoodboardImage => {
-          seenRef.current.add(id);
-          const example = demoEvents.find(
-            (event) => event.image.id === id,
-          )?.image;
-          return {
-            id,
-            src: `/images/${id}.jpg`,
-            alt: example?.alt ?? IMAGE_NAMES[id] ?? id,
-            title: example?.title ?? IMAGE_NAMES[id] ?? id,
-            category: example?.category ?? 'Inspiration',
-            origin: 'interpretation',
-            sources: [text],
-          };
-        });
-      return [...previous, ...added];
-    });
-    const words = matching.length
-      ? [
-          ...new Set(
-            matching.flatMap((theme) =>
-              theme.ids.map((id) => IMAGE_NAMES[id] ?? id),
-            ),
-          ),
-        ]
-      : ['Inspiration créative'];
-    setKeywords((previous) => {
-      const existing = new Set(previous.map((item) => item.text.toLowerCase()));
-      return [
-        ...previous,
-        ...words
-          .filter((word) => !existing.has(word.toLowerCase()))
-          .map((word): Keyword => ({
-            text: word,
-            origin: 'interpretation',
-            sources: [text],
-          })),
-      ];
-    });
-    const nextInsight: Insight = {
-      text: ``,
-      origin: 'interpretation',
-      sources: [text],
-    };
-    setInsight(nextInsight);
-    setInsights((previous) => [...previous, nextInsight]);
+    if (socketRef.current?.sendTranscript(text))
+      setSegmentCount((count) => count + 1);
   }, []);
 
   const onFatal = useCallback(() => {
@@ -126,7 +54,7 @@ export function useLiveMoodboard() {
   const start = useCallback(() => {
     if (!speech.supported) {
       setError(
-        'Reconnaissance vocale indisponible. Utilise Chrome sur localhost.',
+        'Reconnaissance vocale indisponible. Utilise Chrome sur localhost ou HTTPS.',
       );
       return;
     }
@@ -137,11 +65,80 @@ export function useLiveMoodboard() {
     setKeywords([]);
     setInsight(WAITING);
     setInsights([]);
-    seenRef.current.clear();
+    setSegmentCount(0);
+    seenAnalyses.current.clear();
     removedRef.current.clear();
-    statusRef.current = 'running';
-    if (speech.start()) setStatus('running');
-    else statusRef.current = 'idle';
+    socketRef.current?.close();
+    try {
+      const sessionId = Array.from(
+        crypto.getRandomValues(new Uint8Array(16)),
+        (byte) => byte.toString(16).padStart(2, '0'),
+      ).join('');
+      const socket = new DataAiSocket(DATA_AI_WS_URL, sessionId, {
+        onState: (state) => {
+          setSocketState(state);
+          if (state === 'connected') setError('');
+        },
+        onError: setError,
+        onEvent: (event) => {
+          if (event.type === 'error') {
+            setError(`${event.code} : ${event.message}`);
+            return;
+          }
+          if (
+            event.type !== 'analysis' ||
+            seenAnalyses.current.has(event.analysisId)
+          )
+            return;
+          seenAnalyses.current.add(event.analysisId);
+          setKeywords((previous) => {
+            const seen = new Set(
+              previous.map((item) => item.text.toLowerCase()),
+            );
+            return [
+              ...previous,
+              ...event.keywords.filter((item) => {
+                const key = item.text.toLowerCase();
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+              }),
+            ];
+          });
+          if (event.insight) {
+            const next = event.insight;
+            setInsight(next);
+            setInsights((previous) => [...previous, next]);
+          }
+        },
+        onImage: (image) => {
+          if (removedRef.current.has(image.id)) return;
+          setImages((previous) =>
+            previous.some((item) => item.id === image.id)
+              ? previous
+              : [...previous, image],
+          );
+        },
+      });
+      socketRef.current = socket;
+      statusRef.current = 'running';
+      if (speech.start()) {
+        setStatus('running');
+        socket.connect();
+      } else {
+        statusRef.current = 'idle';
+        socket.close();
+        socketRef.current = null;
+        setSocketState('disconnected');
+      }
+    } catch (reason) {
+      statusRef.current = 'idle';
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : 'Impossible de créer la session.',
+      );
+    }
   }, [speech]);
 
   const togglePause = useCallback(() => {
@@ -159,13 +156,14 @@ export function useLiveMoodboard() {
     statusRef.current = 'finished';
     setStatus('finished');
     speech.stop();
+    // Garder le socket ouvert : le serveur peut encore livrer les analyses/images.
+    // Aucun message de fin/flush n'est prévu par le backend fourni.
   }, [speech]);
 
   const reopen = useCallback(() => {
     statusRef.current = 'paused';
     setStatus('paused');
   }, []);
-
   const removeImage = useCallback((id: string) => {
     removedRef.current.add(id);
     setImages((previous) => previous.filter((image) => image.id !== id));
@@ -188,6 +186,6 @@ export function useLiveMoodboard() {
     supported: speech.supported,
     error: error || speech.error,
     socketState,
-    wsConfigured: true,
+    segmentCount,
   };
 }

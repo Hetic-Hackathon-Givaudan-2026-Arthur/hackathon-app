@@ -1,34 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ClientView } from '../components/ClientView';
-import { decodeShareHash, isShareKey, readSnapshot } from '../services/share';
-import type { ShareSnapshot } from '../types/moodboard';
+import { isShareKey, readSnapshot } from '../services/share';
 
-/** Onglet « vue client » (#client) : se met à jour quand le commercial modifie le moodboard. */
-export function ClientRoute() {
-  const [snapshot, setSnapshot] = useState<ShareSnapshot | null>(() =>
-    window.location.hash === '#client-live'
-      ? readSnapshot()
-      : (decodeShareHash(window.location.hash) ?? readSnapshot()),
-  );
-
+/** Vue locale en lecture seule ; les mises à jour viennent de l’autre onglet. */
+export function ClientRoute({ shareId }: { shareId: string }) {
+  const [snapshot, setSnapshot] = useState(() => readSnapshot(shareId));
   useEffect(() => {
-    function onStorage(event: StorageEvent) {
-      if (isShareKey(event.key)) setSnapshot(readSnapshot());
-    }
-    function onHash() {
-      setSnapshot(
-        window.location.hash === '#client-live'
-          ? readSnapshot()
-          : (decodeShareHash(window.location.hash) ?? readSnapshot()),
-      );
-    }
+    const onStorage = (event: StorageEvent) => { if (isShareKey(event.key)) setSnapshot(readSnapshot(shareId)); };
     window.addEventListener('storage', onStorage);
-    window.addEventListener('hashchange', onHash);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('hashchange', onHash);
-    };
-  }, []);
-
+    return () => window.removeEventListener('storage', onStorage);
+  }, [shareId]);
   return <ClientView snapshot={snapshot} />;
 }

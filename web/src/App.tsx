@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { HomeScreen } from './screens/HomeScreen';
 import { PlayScreen } from './screens/PlayScreen';
 import { ClientRoute } from './screens/ClientRoute';
-import { isClientHash } from './services/share';
+import { isClientHash, shareIdFromHash } from './services/share';
 import { emptyDraft } from './types/client';
 import type { ClientDraft } from './types/client';
 import './App.css';
@@ -20,7 +20,7 @@ function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  if (isClientHash(hash)) return <ClientRoute />;
+  if (isClientHash(hash)) return <ClientRoute key={hash} shareId={shareIdFromHash(hash)} />;
 
   return screen === 'home' ? (
     <HomeScreen
@@ -29,7 +29,7 @@ function App() {
       onStart={() => setScreen('play')}
     />
   ) : (
-    <PlayScreen client={draft} onBack={() => setScreen('home')} />
+    <PlayScreen client={draft} onBack={() => { setDraft(emptyDraft); setScreen('home'); }} />
   );
 }
 

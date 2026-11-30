@@ -1,28 +1,16 @@
-import { imageById } from '../services/share';
+import { Brand } from './Brand';
 import type { ShareSnapshot } from '../types/moodboard';
-import { Icon } from './Icon';
 import { OriginBadge } from './OriginBadge';
 
 /** Vue client : ce qui est partagé dans la visio. Lecture seule, sans sources ni réglages. */
-export function ClientView({ snapshot }: { snapshot: ShareSnapshot | null }) {
-  const images =
-    snapshot?.images ??
-    (snapshot?.imageIds ?? [])
-      .map(imageById)
-      .filter((image) => image !== undefined);
+export function ClientView({ snapshot, logoSrc }: { snapshot: ShareSnapshot | null; logoSrc?: string }) {
+  const images = snapshot?.images ?? [];
 
   return (
     <div className="client-page">
       <div className="client-inner">
         <header className="client-header">
-          <div className="brand">
-            <div className="brand-mark">
-              <Icon name="sparkles" size={19} />
-            </div>
-            <div className="brand-name">
-              Accordel<span>.</span>
-            </div>
-          </div>
+          <Brand compact logoSrc={logoSrc} />
           {snapshot?.company && (
             <span className="client-company">{snapshot.company}</span>
           )}
@@ -32,7 +20,7 @@ export function ClientView({ snapshot }: { snapshot: ShareSnapshot | null }) {
           <section className="client-empty">
             <h1>Rien à afficher pour le moment</h1>
             <p>
-              Dans l’outil, terminez la démo puis appuyez sur Partager : cet
+              Dans l’outil, terminez le rendez-vous puis appuyez sur Partager : cet
               onglet se remplit alors tout seul.
             </p>
           </section>
@@ -72,13 +60,14 @@ export function ClientView({ snapshot }: { snapshot: ShareSnapshot | null }) {
               <h2 id="c-board" className="client-h2">
                 Moodboard
               </h2>
+              {images.length === 0 && <p>Aucun visuel reçu.</p>}
               <div className="client-board">
                 {images.map((image) => (
                   <figure key={image.id} className="client-image">
                     <img src={image.src} alt={image.alt} draggable={false} />
                     <div className="image-shade" />
                     <span className="client-image-badge">
-                      <OriginBadge origin={image.origin} />
+                      <OriginBadge origin={image.origin} compact />
                     </span>
                     <figcaption>
                       <span>{image.category}</span>

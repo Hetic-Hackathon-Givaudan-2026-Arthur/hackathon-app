@@ -1,6 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import appCss from '../App.css?inline';
+import widgetCss from '../styles/widget.css?inline';
+import appointmentsCss from '../styles/appointments.css?inline';
+import provenanceCss from '../styles/provenance.css?inline';
+import clientCss from '../styles/client.css?inline';
+import refinementsCss from '../styles/refinements.css?inline';
 import baseCss from '../index.css?inline';
+import logoSrc from '../assets/logo-accordel.png?inline';
 import { ClientView } from '../components/ClientView';
 import type { ShareSnapshot } from '../types/moodboard';
 import { saveTextFile } from './download';
@@ -8,15 +13,15 @@ import type { SaveOutcome } from './download';
 
 /** La page envoyée au client, figée telle qu'elle s'affiche dans l'onglet de partage (après les retraits d'images du commercial). */
 export function buildClientPageHtml(snapshot: ShareSnapshot): string {
-  const body = renderToStaticMarkup(ClientView({ snapshot }));
+  const body = renderToStaticMarkup(ClientView({ snapshot, logoSrc }));
   const title = `Brief${snapshot.company ? ` · ${snapshot.company}` : ''}`;
   return `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title.replace(/</g, '&lt;')}</title>
-<style>${baseCss}\n${appCss}</style>
+<title>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title>
+<style>${baseCss}\n${[widgetCss, appointmentsCss, provenanceCss, clientCss, refinementsCss].join('\n')}</style>
 </head>
 <body>
 ${body}

@@ -3,7 +3,7 @@
 /** Origine visible d'un élément : « Vos mots » (client) ou « Notre interprétation » (interpretation). */
 export type Origin = 'client' | 'interpretation';
 
-/** Provenance d'un élément. `sources` = phrases du client, mot pour mot (voir src/data/validateDemo.ts). */
+/** Provenance d'un élément. `sources` = phrases du client, mot pour mot. */
 export interface Provenance {
   origin: Origin;
   sources: string[];
@@ -33,21 +33,13 @@ export interface InsightState {
   sources: string[];
 }
 
-export interface MoodboardEvent {
-  image: MoodboardImage;
-  keywords: Keyword[];
-  insight: Insight;
-}
-
 /** Ce que le client voit dans l'onglet partagé : valeurs, idées et moodboard, rien d'autre. */
 export interface ShareSnapshot {
   company: string;
   keywords: Keyword[];
   insights: Insight[];
-  imageIds: string[];
-  /** Les visuels reçus en direct ne figurent pas dans les assets de la démo. */
-  images?: MoodboardImage[];
+  images: MoodboardImage[];
   updatedAt: number;
 }
 
-export type DemoStatus = 'idle' | 'running' | 'paused' | 'finished';
+export type MeetingStatus = 'idle' | 'running' | 'paused' | 'finished';

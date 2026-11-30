@@ -42,7 +42,7 @@ export function MoodboardCard({
           );
         }}
       >
-        <OriginBadge origin={image.origin} />
+        <OriginBadge origin={image.origin} compact />
       </button>
       <button
         className="image-remove"

@@ -1,108 +1,174 @@
-import type { Insight, Keyword, Origin } from '../types/moodboard';
+import type { Insight, Keyword, MoodboardImage } from '../types/moodboard';
 
-/** Contrat WS avec l'équipe Data/IA. Les messages inconnus sont ignorés. */
+export interface ImageMetadata {
+  image_id: string;
+  content_type: string;
+  byte_length: number;
+}
+
 export type DataAiEvent =
-  | { type: 'keywords'; keywords: Keyword[] }
-  | { type: 'images'; imageIds: string[] }
-  | { type: 'insight'; insight: Insight };
-
-type UnknownObject = Record<string, unknown>;
-
-function record(value: unknown): UnknownObject | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as UnknownObject)
-    : null;
-}
-
-function provenance(value: UnknownObject): {
-  origin: Origin;
-  sources: string[];
-} {
-  const sources = Array.isArray(value.sources)
-    ? value.sources
-        .filter(
-          (item): item is string =>
-            typeof item === 'string' && item.trim().length > 0,
-        )
-        .slice(0, 12)
-    : [];
-  // Un élément ne peut être marqué « Vos mots » sans au moins une citation fournie.
-  const origin: Origin =
-    value.origin === 'client' && sources.length ? 'client' : 'interpretation';
-  return { origin, sources };
-}
-
-function keywords(value: unknown): Keyword[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item): Keyword[] => {
-    if (typeof item === 'string' && item.trim()) {
-      return [{ text: item.trim(), origin: 'interpretation', sources: [] }];
+  | {
+      type: 'analysis';
+      analysisId: string;
+      insight: Insight | null;
+      keywords: Keyword[];
     }
-    const entry = record(item);
-    return entry && typeof entry.text === 'string' && entry.text.trim()
-      ? [{ text: entry.text.trim(), ...provenance(entry) }]
-      : [];
+  | { type: 'visual'; analysisId: string; images: ImageMetadata[] }
+  | { type: 'error'; code: string; message: string };
+
+export function encodeSegment(
+  sessionId: string,
+  segmentId: string,
+  text: string,
+): string {
+  return JSON.stringify({
+    session_id: sessionId,
+    segment_id: segmentId,
+    text: text.trim(),
   });
 }
 
-function imageIds(value: unknown): string[] {
-  const raw = Array.isArray(value)
-    ? value
-    : typeof value === 'string'
-      ? [value]
-      : [];
-  return raw
-    .filter(
-      (id): id is string => typeof id === 'string' && id.trim().length > 0,
-    )
-    .slice(0, 30);
-}
-
-function insight(value: unknown): Insight | null {
-  if (typeof value === 'string' && value.trim()) {
-    return { text: value.trim(), origin: 'interpretation', sources: [] };
-  }
-  const entry = record(value);
-  return entry && typeof entry.text === 'string' && entry.text.trim()
-    ? { text: entry.text.trim(), ...provenance(entry) }
+function record(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
     : null;
 }
 
-/**
- * Messages entrants acceptés :
- * { type:'keywords', keywords:['Boisé', {text:'Naturel',origin:'client',sources:['...']}] }
- * { type:'image', imageId:'forest' }
- * { type:'images', imageIds:['forest','linen'] }
- * { type:'insight', text:'Recherche de fraîcheur' }
- * { type:'suggestions', keywords:[...], imageIds:[...], insight:'...' }
- */
-export function decodeDataAiMessage(raw: string): DataAiEvent[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return [];
-  }
-  const data = record(parsed);
-  if (!data || typeof data.type !== 'string') return [];
+function nonempty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
 
-  const events: DataAiEvent[] = [];
-  if (data.type === 'keywords' || data.type === 'suggestions') {
-    const list = keywords(data.keywords);
-    if (list.length) events.push({ type: 'keywords', keywords: list });
+export function decodeDataAiMessage(
+  raw: string,
+  sessionId: string,
+): DataAiEvent | null {
+  let data: Record<string, unknown> | null;
+  try {
+    data = record(JSON.parse(raw));
+  } catch {
+    return null;
   }
+  if (!data) return null;
+  if (data.event === 'error') {
+    return {
+      type: 'error',
+      code: nonempty(data.code) ? data.code : 'unknown',
+      message: nonempty(data.message) ? data.message : 'Erreur du serveur.',
+    };
+  }
+  if (data.session_id !== sessionId) return null;
+  const analysis = record(data.analysis);
+  if (!analysis || !nonempty(analysis.analysis_id)) return null;
+  const analysisId = analysis.analysis_id;
+  if (data.event === 'analysis_result') {
+    const text = record(analysis.text);
+    if (!text) return null;
+    // Le backend ne fournit aucune citation ni preuve d'origine.
+    const insight: Insight | null = nonempty(text.idea)
+      ? { text: text.idea.trim(), origin: 'interpretation', sources: [] }
+      : null;
+    const keywords: Keyword[] = Array.isArray(text.details)
+      ? text.details
+          .filter(nonempty)
+          .map((value) => ({
+            text: value.trim(),
+            origin: 'interpretation',
+            sources: [],
+          }))
+      : [];
+    return { type: 'analysis', analysisId, insight, keywords };
+  }
+  if (data.event === 'visual_result' && Array.isArray(analysis.images)) {
+    const images: ImageMetadata[] = [];
+    // Ne pas filtrer un descripteur invalide : cela désynchroniserait les trames binaires.
+    for (const value of analysis.images) {
+      const img = record(value);
+      if (
+        !img ||
+        !nonempty(img.image_id) ||
+        !nonempty(img.content_type) ||
+        typeof img.byte_length !== 'number' ||
+        !Number.isSafeInteger(img.byte_length) ||
+        img.byte_length < 0
+      )
+        return null;
+      images.push({
+        image_id: img.image_id,
+        content_type: img.content_type,
+        byte_length: img.byte_length,
+      });
+    }
+    return { type: 'visual', analysisId, images };
+  }
+  return null;
+}
+
+export function makeMoodboardImage(
+  analysisId: string,
+  meta: ImageMetadata,
+  bytes: ArrayBuffer,
+): MoodboardImage {
+  if (bytes.byteLength !== meta.byte_length || !bytes.byteLength)
+    throw new Error('Taille de l’image invalide.');
+  const mime = meta.content_type.toLowerCase().trim();
   if (
-    data.type === 'image' ||
-    data.type === 'images' ||
-    data.type === 'suggestions'
+    ![
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/avif',
+    ].includes(mime)
   ) {
-    const ids = imageIds(data.imageIds ?? data.imageId);
-    if (ids.length)
-      events.push({ type: 'images', imageIds: [...new Set(ids)] });
+    throw new Error(`Format d’image non pris en charge : ${mime}`);
   }
-  if (data.type === 'insight' || data.type === 'suggestions') {
-    const value = insight(data.insight ?? data.text);
-    if (value) events.push({ type: 'insight', insight: value });
+  // URL autonome : utilisable dans le partage local et le brief HTML, sans endpoint REST.
+  const view = new Uint8Array(bytes);
+  let binary = '';
+  for (let i = 0; i < view.length; i += 8192)
+    binary += String.fromCharCode(...view.subarray(i, i + 8192));
+  return {
+    id: `${analysisId}:${meta.image_id}`,
+    src: `data:${mime};base64,${btoa(binary)}`,
+    title: 'Inspiration visuelle',
+    alt: 'Visuel proposé par le backend',
+    category: 'Inspiration',
+    origin: 'interpretation',
+    sources: [],
+  };
+}
+
+/** Une trame JSON visual_result annonce les trames binaires suivantes, dans l'ordre. */
+export class VisualFrames {
+  private queue: { analysisId: string; meta: ImageMetadata }[] = [];
+  announce(analysisId: string, images: ImageMetadata[]) {
+    if (this.queue.length)
+      throw new Error('Un lot d’images précédent est incomplet.');
+    this.queue = images.map((meta) => ({ analysisId, meta }));
   }
-  return events;
+  consume(bytes: ArrayBuffer): MoodboardImage {
+    const next = this.queue.shift();
+    if (!next) throw new Error('Image reçue sans descripteur.');
+    return makeMoodboardImage(next.analysisId, next.meta, bytes);
+  }
+  reset() {
+    this.queue = [];
+  }
+}
+
+/** La PR expose une route unique ; la session est transmise dans chaque message. */
+export function analysisSocketUrl(base: string, pageUrl: string): string {
+  const url = new URL(base || '/ws/analyse', pageUrl);
+  if (url.protocol === 'http:') url.protocol = 'ws:';
+  if (url.protocol === 'https:') url.protocol = 'wss:';
+  if (url.protocol !== 'ws:' && url.protocol !== 'wss:')
+    throw new Error('URL WebSocket invalide.');
+  const path = url.pathname.replace(/\/+$/, '');
+  url.pathname = path.endsWith('/ws/analyse')
+    ? path
+    : path.endsWith('/ws')
+      ? `${path}/analyse`
+      : `${path}/ws/analyse`;
+  url.hash = '';
+  return url.href;
 }

@@ -1,11 +1,6 @@
-import type { CrmClient } from '../types/client';
+import type { CrmClient } from '../../types/client.ts';
 
-/**
- * Source CRM simulée (données fictives uniquement, RGPD).
- * Point de branchement : remplacer le corps de `searchCrmClients` par un appel
- * MCP ou API (même signature). L'interface ne dépend que du type `CrmClient`.
- */
-const FAKE_CRM: CrmClient[] = [
+export const MOCK_MEETINGS: CrmClient[] = [
   {
     id: 'crm-001',
     company: 'Atelier Verdelune',
@@ -51,14 +46,3 @@ const FAKE_CRM: CrmClient[] = [
     subject: 'Gamme de biscuits salés, repositionnement',
   },
 ];
-
-/** Lecture synchrone d'une fiche par identifiant (la vue client retrouve ainsi le nom de la marque). */
-export function getCrmClient(id: string): CrmClient | undefined {
-  return FAKE_CRM.find((client) => client.id === id);
-}
-
-/** Rendez-vous du jour. Remplacer par l'appel MCP ou API du CRM (même signature). */
-export async function fetchTodaysMeetings(): Promise<CrmClient[]> {
-  await new Promise((resolve) => window.setTimeout(resolve, 700));
-  return FAKE_CRM;
-}

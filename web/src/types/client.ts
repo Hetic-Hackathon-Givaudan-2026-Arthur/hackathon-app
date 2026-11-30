@@ -54,3 +54,28 @@ export const emptyDraft: ClientDraft = {
   crmId: null,
   consent: false,
 };
+
+/** Un nouveau rendez-vous exige un nouveau consentement. */
+export function toClientDraft(meeting: CrmClient): ClientDraft {
+  const {
+    id,
+    company,
+    contactName,
+    contactRole,
+    region,
+    scale,
+    sector,
+    subject,
+  } = meeting;
+  return {
+    crmId: id,
+    company,
+    contactName,
+    contactRole,
+    region,
+    scale,
+    sector,
+    subject,
+    consent: false,
+  };
+}

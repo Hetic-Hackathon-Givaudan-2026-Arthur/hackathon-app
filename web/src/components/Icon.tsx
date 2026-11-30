@@ -2,22 +2,15 @@ import type { ReactNode, SVGProps } from 'react';
 
 type IconName =
   | 'sparkles'
-  | 'mic'
   | 'play'
   | 'pause'
   | 'stop'
   | 'x'
   | 'refresh'
   | 'layers'
-  | 'wave'
-  | 'user'
-  | 'search'
   | 'check'
   | 'arrow-left'
   | 'database'
-  | 'video'
-  | 'present'
-  | 'hangup'
   | 'quote'
   | 'share'
   | 'download'
@@ -30,12 +23,6 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="m12 3 1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9L12 3Z" />
       <path d="m19 18 .65 1.35L21 20l-1.35.65L19 22l-.65-1.35L17 20l1.35-.65L19 18Z" />
-    </>
-  ),
-  mic: (
-    <>
-      <rect x="9" y="2.5" width="6" height="12" rx="3" />
-      <path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4m-4 0h8" />
     </>
   ),
   play: <path d="m8 5 11 7-11 7V5Z" />,
@@ -58,18 +45,6 @@ const paths: Record<IconName, ReactNode> = {
       <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
     </>
   ),
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
-    </>
-  ),
-  search: (
-    <>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m20 20-4-4" />
-    </>
-  ),
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   'arrow-left': <path d="M19 12H5m6-6-6 6 6 6" />,
   database: (
@@ -77,21 +52,6 @@ const paths: Record<IconName, ReactNode> = {
       <ellipse cx="12" cy="6" rx="7.5" ry="3" />
       <path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3" />
     </>
-  ),
-  video: (
-    <>
-      <rect x="3" y="6.5" width="12" height="11" rx="2.5" />
-      <path d="m15 11 6-3.5v9L15 13" />
-    </>
-  ),
-  present: (
-    <>
-      <rect x="3" y="4.5" width="18" height="12" rx="2" />
-      <path d="M12 19.5v-3m0 0-2.5 2.5M12 16.5l2.5 2.5" />
-    </>
-  ),
-  hangup: (
-    <path d="M3.5 14.5c5-4.5 12-4.5 17 0l-2 3-3.5-1.5v-2.5c-2-.8-4-.8-6 0v2.5L5.5 17.5l-2-3Z" />
   ),
   quote: (
     <>
@@ -117,11 +77,6 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
       <path d="m13.5 8.5 3 3" />
-    </>
-  ),
-  wave: (
-    <>
-      <path d="M3 9v6M7 5v14M11 8v8M15 3v18M19 7v10M23 10v4" />
     </>
   ),
 };
