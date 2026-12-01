@@ -1,6 +1,10 @@
+import logging
+
 from domain.analysis.entities import ImageRef, ImageRequest
 from infrastructure.s3_storage import S3ObjectStore
 from pipelines.visual.image_search import ImageFetcher
+
+logger = logging.getLogger(__name__)
 
 
 class S3ImageFetcher(ImageFetcher):
@@ -18,6 +22,12 @@ class S3ImageFetcher(ImageFetcher):
                 f"Image source must be an s3://bucket/key URL: {request.source_url}"
             )
         data = await self._store.get_bytes(bucket, key)
+        logger.debug(
+            "s3.image.fetched bucket=%s byte_count=%d content_type=%s",
+            bucket,
+            len(data),
+            request.content_type,
+        )
         return ImageRef(
             image_id=request.image_id,
             content_type=request.content_type,

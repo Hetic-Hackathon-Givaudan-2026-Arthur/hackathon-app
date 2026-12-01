@@ -1,3 +1,8 @@
+## 2026-12-01
+
+- [BACKEND-LOG-001] Added lifecycle and operation logs across WebSocket handling, orchestration, LLM calls, visual processing, storage, and maintenance scripts; logs avoid transcript content, prompts, image bytes, and credentials.
+- Test: `docker compose exec -T backend python -m unittest discover -s backend/tests -v` passed (14 tests).
+
 ## 2026-11-13
 
 - [WS-DEPENDENCIES-001] Repaired local WebSocket dependency composition and deterministic text analysis.

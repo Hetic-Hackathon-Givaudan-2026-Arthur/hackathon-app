@@ -51,6 +51,7 @@ class SiglipEmbedder:
         return self._torch.nn.functional.normalize(features, dim=-1).cpu().tolist()
 
     def _image_batch(self, images: list[bytes]):
+        """Decode and embed a batch while reporting only counts, not image data."""
         from PIL import Image, ImageOps
         decoded, positions = [], []
         result = [None] * len(images)
@@ -71,12 +72,19 @@ class SiglipEmbedder:
                 vectors = self._vectors(self._model.get_image_features(**inputs))
         for i, vector in zip(positions, vectors, strict=True):
             result[i] = vector
+        logger.info(
+            "visual.encoder.images_embedded input_count=%d valid_count=%d",
+            len(images),
+            len(decoded),
+        )
         return result
 
     async def embed_images(self, images: list[bytes]):
+        """Run image embedding off the event loop."""
         return await asyncio.to_thread(self._image_batch, images)
 
     def _text(self, text: str):
+        """Generate one normalized text embedding without logging its contents."""
         with self._lock:
             self._load()
             inputs = self._processor(text=[text.lower()], padding="max_length", max_length=64,
@@ -86,4 +94,5 @@ class SiglipEmbedder:
                 return self._vectors(self._model.get_text_features(**inputs))[0]
 
     async def embed_text(self, text: str):
+        """Run text embedding off the event loop."""
         return await asyncio.to_thread(self._text, text)

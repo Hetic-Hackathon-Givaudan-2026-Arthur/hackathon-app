@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 
 from composition.dependencies import build_local_analysis_model
 from entrypoints.websocket_api import create_app, router
-from domain.analysis.entities import ImageRef, ImageRequest, VisualQuery
+from domain.analysis.entities import Batch, ImageRef, ImageRequest, Segment, VisualQuery
+from llm.llm1_analysis.adapter import LLM1Adapter
 from llm.llm1_analysis.service import LLM1AnalysisService
 from pipelines.visual.service import VisualPipelineService
 
@@ -57,6 +58,22 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
             base_url="http://ollama.test",
             model="qwen2.5:1.5b",
         )
+
+    def test_analysis_logs_do_not_include_transcript_text(self):
+        """Verify operational logs expose analysis stages without transcript data."""
+        secret_text = "private transcript content"
+        model = LLM1AnalysisService(LLM1Adapter(FakeLLM1Client()))
+        batch = Batch(
+            "session-log-test",
+            [Segment("session-log-test", "segment-1", secret_text)],
+        )
+
+        with self.assertLogs("llm.llm1_analysis.service", level="INFO") as captured:
+            asyncio.run(model.analyze(batch))
+
+        self.assertIn("analysis.model.started", captured.output[0])
+        self.assertIn("analysis.model.completed", captured.output[1])
+        self.assertNotIn(secret_text, "\n".join(captured.output))
 
     def test_analysis_route_accepts_segments_and_returns_text_result(self):
         """Validate five segments, one analysis result, and a queued visual task."""

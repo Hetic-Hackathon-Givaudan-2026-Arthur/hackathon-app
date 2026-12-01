@@ -1,5 +1,9 @@
 import os
+import logging
+import time
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 class OllamaClient:
@@ -10,14 +14,36 @@ class OllamaClient:
         self._model = model or os.environ.get("LLM1_MODEL", "qwen2.5:1.5b")
 
     async def complete(self, messages: list[dict]) -> str:
+        """Call Ollama and log provider outcome without exposing prompt content."""
         payload = {
             "model": self._model,
             "stream": False,
             "messages": messages,
             "options": {"temperature": 0.1},
         }
+        started = time.perf_counter()
         async with httpx.AsyncClient(timeout=120.0) as client:
-            resp = await client.post(f"{self._base_url}/api/chat", json=payload)
-            resp.raise_for_status()
-            data = resp.json()
+            try:
+                resp = await client.post(f"{self._base_url}/api/chat", json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+            except httpx.HTTPStatusError as error:
+                logger.error(
+                    "ollama.request.failed model=%s status_code=%d",
+                    self._model,
+                    error.response.status_code,
+                )
+                raise
+            except Exception as error:
+                logger.error(
+                    "ollama.request.failed model=%s error_type=%s",
+                    self._model,
+                    type(error).__name__,
+                )
+                raise
+        logger.info(
+            "ollama.request.completed model=%s duration_ms=%d",
+            self._model,
+            round((time.perf_counter() - started) * 1000),
+        )
         return data["message"]["content"]

@@ -30,15 +30,24 @@ class VisualPipelineService:
         self._seen: OrderedDict[str, set[str]] = OrderedDict()
 
     def start(self) -> None:
+        """Start image-search resources when the adapter manages a lifecycle."""
         if hasattr(self._image_search, "start"):
             self._image_search.start()
 
     async def close(self) -> None:
+        """Release image-search resources owned by the pipeline."""
         if hasattr(self._image_search, "close"):
             await self._image_search.close()
 
     async def run(self, task: VisualTask) -> None:
+        """Run visual retrieval, delivery, and acknowledgement for one task."""
         session_id = task.context.session_id
+        logger.info(
+            "visual.task.started session_id=%s analysis_id=%s task_id=%s",
+            session_id,
+            task.analysis_id,
+            task.task_id,
+        )
         seen = self._seen.setdefault(session_id, set())
         self._seen.move_to_end(session_id)
         while len(self._seen) > 256:
@@ -50,10 +59,20 @@ class VisualPipelineService:
             logger.exception("visual.query.llm2_failed_using_analysis")
             query = VisualQuery(task.analysis_id, " ".join([*task.context.visual_keywords, task.context.idea, *task.context.details]))
         references = await self._rag.retrieve(query)
+        logger.info(
+            "visual.references.loaded analysis_id=%s reference_count=%d",
+            task.analysis_id,
+            len(references),
+        )
         if hasattr(self._image_search, "search_fresh"):
             requests = await self._image_search.search_fresh(query, references, seen)
         else:
             requests = await self._image_search.search(query, references)
+        logger.info(
+            "visual.search.completed analysis_id=%s candidate_count=%d",
+            task.analysis_id,
+            len(requests),
+        )
         delivered = 0
         for request in requests:
             if request.image_id in seen:
@@ -77,3 +96,10 @@ class VisualPipelineService:
             logger.warning("visual.no_new_image analysis_id=%s candidates=%d", task.analysis_id, len(requests))
             await self._delivery.send_visual(VisualResult(task.analysis_id, session_id, []))
         await self._task_queue.ack(task.task_id)
+        logger.info(
+            "visual.task.completed session_id=%s analysis_id=%s task_id=%s delivered_count=%d",
+            session_id,
+            task.analysis_id,
+            task.task_id,
+            delivered,
+        )
