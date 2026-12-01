@@ -15,6 +15,15 @@ class ImageCatalog(Protocol):
 
 
 class ImageSearchService(ABC):
+    def start(self) -> None:
+        pass
+
+    async def close(self) -> None:
+        pass
+
+    async def search_fresh(self, query: VisualQuery, references: list[str], exclude: set[str]) -> list[ImageRequest]:
+        return [r for r in await self.search(query, references) if r.image_id not in exclude]
+
     @abstractmethod
     async def search(
         self, query: VisualQuery, references: list[str]
@@ -29,6 +38,21 @@ class CatalogImageSearchService(ImageSearchService):
     def __init__(self, catalog: ImageCatalog) -> None:
         """Initialize the service with its database catalog port."""
         self._catalog = catalog
+
+    def start(self) -> None:
+        if hasattr(self._catalog, "start"):
+            self._catalog.start()
+
+    async def close(self) -> None:
+        if hasattr(self._catalog, "close"):
+            await self._catalog.close()
+
+    async def search_fresh(self, query: VisualQuery, references: list[str], exclude: set[str]) -> list[ImageRequest]:
+        # Concrete live catalog supports exclusion before ranking. Legacy ports
+        # still work through the original two-argument search contract.
+        if hasattr(self._catalog, "find_fresh"):
+            return await self._catalog.find_fresh(query, references, exclude)
+        return await super().search_fresh(query, references, exclude)
 
     async def search(
         self, query: VisualQuery, references: list[str]

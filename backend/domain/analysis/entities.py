@@ -21,6 +21,7 @@ class AnalysisResult:
     session_id: str
     idea: str
     details: list[str] = field(default_factory=list)
+    visual_keywords: list[str] = field(default_factory=list)
 
 
 @dataclass

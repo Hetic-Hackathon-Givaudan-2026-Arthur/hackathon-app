@@ -1,4 +1,12 @@
 fastapi
 uvicorn[standard]
-httpx2
+httpx
 boto3
+
+python-dotenv
+psycopg[binary]>=3.2,<4
+torch>=2.6,<3
+transformers>=4.51.3,<5
+Pillow>=10.3,<13
+sentencepiece>=0.2,<1
+protobuf>=4.25,<7

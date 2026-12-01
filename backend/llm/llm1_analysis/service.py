@@ -15,4 +15,5 @@ class LLM1AnalysisService(AnalysisModel):
             session_id=batch.session_id,
             idea=output.idea,
             details=output.details,
+            visual_keywords=output.visual_keywords,
         )
