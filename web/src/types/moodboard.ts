@@ -40,6 +40,7 @@ export interface ShareSnapshot {
   insights: Insight[];
   images: MoodboardImage[];
   updatedAt: number;
+  status?: MeetingStatus;
 }
 
 export type MeetingStatus = 'idle' | 'running' | 'paused' | 'finished';

@@ -31,12 +31,12 @@ export function HomeScreen({ draft, onChange, onStart }: HomeScreenProps) {
       footer={<button type="button" className="action-button primary full" disabled={!selected || !draft.consent} onClick={onStart}><Icon name="play" size={17} /> Démarrer le rendez-vous</button>}>
       <div className="widget-scroll">
         <section className="hero">
-          <div className="hero-eyebrow">AGENDA</div>
+          <div className="hero-eyebrow">ATELIER DE CRÉATION / AGENDA</div>
           <div className="day-nav">
             <button type="button" className="day-arrow" aria-label="Jour précédent" onClick={() => changeDay(-1)}><Icon name="chevron-left" size={16} /></button>
             <h1>{today ? 'Aujourd’hui' : new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date)}</h1>
             <button type="button" className="day-arrow" aria-label="Jour suivant" onClick={() => changeDay(1)}><Icon name="chevron-right" size={16} /></button>
-          </div>
+          </div><p>Chaque rencontre est le début d’une histoire olfactive.</p>
         </section>
         <MeetingList state={state} selectedId={draft.crmId} onSelect={meeting => onChange(toClientDraft(meeting))} />
         {selected && <ClientDetails draft={draft} onChange={onChange} sourceLabel={state.sourceLabel} />}

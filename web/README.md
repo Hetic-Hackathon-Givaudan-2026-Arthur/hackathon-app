@@ -86,3 +86,15 @@ Test manuel : choisir un rendez-vous parfum → cocher le consentement → déma
 ## Limites de cette livraison
 
 Les trois suites de tests de contrat passent sans dépendances externes. L'installation npm et le build complet n'ont pas pu être validés dans l'environnement de préparation (paquets absents du cache). La validation du rendu dans Chrome et l'intégration réelle Ollama/S3 restent à effectuer sur la machine de développement. Aucun fichier backend n'a été modifié.
+
+## Expérience sensorielle — Accordel Studio
+
+- Ouvrir **Vue client** dès le début du rendez-vous, puis démarrer l’écoute dans l’onglet opérateur. Les deux onglets doivent être sur la même origine et dans le même profil de navigateur. Pour une visio, partager l’onglet client ; pas de synchronisation entre appareils sans service distant.
+- Les images réelles du flux existant se développent par masque, mise au point et balayage lumineux. Les cartes déjà présentes restent montées ; les nouvelles sont ajoutées à la suite. Taille maximale conservée : 180 px opérateur, 220 px client.
+- `src/features/experience/palette.ts` extrait trois couleurs du dernier visuel à partir d’un canvas de 48 × 48 pixels. Les images du protocole sont des data URLs ; pour une URL distante sans CORS, la palette neutre prend le relais. Les couleurs représentent les images, pas une analyse chimique ou une mesure olfactive.
+- La vue client est en lecture seule, avec agrandissement des visuels et plein écran si le navigateur l’autorise. L’état `finished` déclenche la révélation ; les résultats encore en cours continuent à arriver. Le partage local utilise BroadcastChannel et localStorage (cache de réouverture, limité par le quota du navigateur). Si le cache est saturé, garder l’atelier ouvert ou exporter.
+- L’export HTML reprend les couleurs et la composition, sans animation ni contrôle interactif. Les réglages système de réduction des mouvements sont respectés dans l’application.
+- Direction artistique inspirée de l’identité publique « Human by nature » de Givaudan : https://www.givaudan.com/our-company/about-givaudan/our-brand. Il ne s’agit pas de la charte interne officielle ; le logo Accordel reste inchangé.
+- Aucun changement Python, WebSocket, format de messages, reconnaissance vocale, API ou dépendance npm. Les rendez-vous fictifs existants restent limités à l’agenda.
+
+Vérifier après installation : `npm test`, `npm run lint`, `npm run build`. Conserver son `.env.local` existant hors du ZIP.

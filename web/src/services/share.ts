@@ -1,5 +1,6 @@
 import type {
   Insight,
+  MeetingStatus,
   Keyword,
   MoodboardImage,
   ShareSnapshot,
@@ -21,8 +22,16 @@ export function buildSnapshot(
   keywords: Keyword[],
   insights: Insight[],
   images: MoodboardImage[],
+  status?: MeetingStatus,
 ): ShareSnapshot {
-  return { company, keywords, insights, images, updatedAt: Date.now() };
+  return {
+    company,
+    keywords,
+    insights,
+    images,
+    updatedAt: Date.now(),
+    ...(status ? { status } : {}),
+  };
 }
 export function writeSnapshot(
   shareId: string,

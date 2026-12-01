@@ -9,7 +9,7 @@ export function MeetingActions({ status, shared, message, onStart, onPause, onFi
     <div className="footer-actions">
       {status === 'idle' ? <button type="button" className="action-button primary" onClick={onStart}><Icon name="play" size={17} /> Démarrer l’écoute</button>
         : status === 'finished' ? <>
-          <button type="button" className="action-button primary" onClick={onShare}><Icon name="share" size={17} />{shared ? 'Ouvrir le brief' : 'Partager'}</button>
+          <button type="button" className="action-button primary" onClick={onShare}><Icon name="share" size={17} />{shared ? 'Ouvrir la révélation' : 'Révéler au client'}</button>
           <button type="button" className="action-button secondary" onClick={onExport}><Icon name="download" size={17} /> Exporter</button>
           <button type="button" className="action-button secondary" onClick={onModify}><Icon name="edit" size={15} /> Modifier</button>
         </> : <>
