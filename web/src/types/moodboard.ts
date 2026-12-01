@@ -1,7 +1,9 @@
+import type { CategoryId, Choices } from '../data/triggeredChoices.ts';
+
 /** Contrat utilisé par l'interface, indépendant du fournisseur Data/IA. */
 
 /** Origine visible d'un élément : « Vos mots » (client) ou « Notre interprétation » (interpretation). */
-export type Origin = 'client' | 'interpretation';
+export type Origin = 'client' | 'interpretation' | 'selection';
 
 /** Provenance d'un élément. `sources` = phrases du client, mot pour mot. */
 export interface Provenance {
@@ -34,6 +36,16 @@ export interface InsightState {
 }
 
 /** Ce que le client voit dans l'onglet partagé : valeurs, idées et moodboard, rien d'autre. */
+export interface ChoiceRequest {
+  categoryId: CategoryId;
+  requestId: string;
+}
+export interface ChoiceInteraction {
+  ids: CategoryId[];
+  choices: Choices;
+  request?: ChoiceRequest;
+}
+
 export interface ShareSnapshot {
   company: string;
   keywords: Keyword[];
@@ -41,6 +53,7 @@ export interface ShareSnapshot {
   images: MoodboardImage[];
   updatedAt: number;
   status?: MeetingStatus;
+  interaction?: ChoiceInteraction;
 }
 
 export type MeetingStatus = 'idle' | 'running' | 'paused' | 'finished';

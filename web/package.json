@@ -9,10 +9,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check:live": "node --experimental-strip-types scripts/check-live.ts",
-    "test": "npm run check:live && npm run check:agenda && npm run check:share && npm run check:palette",
+    "test": "npm run check:live && npm run check:agenda && npm run check:share && npm run check:palette && npm run check:choices",
     "check:agenda": "node --experimental-strip-types scripts/check-agenda.ts",
     "check:share": "node --experimental-strip-types scripts/check-share.ts",
-    "check:palette": "node --experimental-strip-types scripts/check-palette.ts"
+    "check:palette": "node --experimental-strip-types scripts/check-palette.ts",
+    "check:choices": "node --experimental-strip-types scripts/check-choices.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

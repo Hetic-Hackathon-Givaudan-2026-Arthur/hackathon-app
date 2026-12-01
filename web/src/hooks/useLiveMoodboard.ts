@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CategoryId } from '../data/triggeredChoices';
+import { routeSegment } from '../data/choiceRouting';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { DATA_AI_WS_URL, DataAiSocket } from '../services/dataAiSocket';
 import type { SocketState } from '../services/dataAiSocket';
@@ -17,6 +19,9 @@ const WAITING: InsightState = {
 };
 
 export function useLiveMoodboard() {
+  const [triggeredCategories, setTriggeredCategories] = useState<CategoryId[]>(
+    [],
+  );
   const [status, setStatus] = useState<MeetingStatus>('idle');
   const [images, setImages] = useState<MoodboardImage[]>([]);
   const [keywords, setKeywords] = useState<Keyword[]>([]);
@@ -25,6 +30,7 @@ export function useLiveMoodboard() {
   const [error, setError] = useState('');
   const [socketState, setSocketState] = useState<SocketState>('disconnected');
   const [segmentCount, setSegmentCount] = useState(0);
+  const [filteredCount, setFilteredCount] = useState(0);
   const statusRef = useRef<MeetingStatus>('idle');
   const socketRef = useRef<DataAiSocket | null>(null);
   const seenAnalyses = useRef(new Set<string>());
@@ -40,7 +46,14 @@ export function useLiveMoodboard() {
 
   const onFinal = useCallback((text: string) => {
     if (statusRef.current !== 'running' || !text.trim()) return;
-    if (socketRef.current?.sendTranscript(text))
+    const { categories, backendText, filtered } = routeSegment(text);
+    if (filtered) setFilteredCount((count) => count + 1);
+    if (categories.length)
+      setTriggeredCategories((previous) => {
+        const next = [...new Set([...previous, ...categories])];
+        return next.length === previous.length ? previous : next;
+      });
+    if (backendText && socketRef.current?.sendTranscript(backendText))
       setSegmentCount((count) => count + 1);
   }, []);
 
@@ -61,11 +74,13 @@ export function useLiveMoodboard() {
     if (statusRef.current !== 'idle') return;
     speech.clear();
     setError('');
+    setTriggeredCategories([]);
     setImages([]);
     setKeywords([]);
     setInsight(WAITING);
     setInsights([]);
     setSegmentCount(0);
+    setFilteredCount(0);
     seenAnalyses.current.clear();
     removedRef.current.clear();
     socketRef.current?.close();
@@ -169,7 +184,29 @@ export function useLiveMoodboard() {
     setImages((previous) => previous.filter((image) => image.id !== id));
   }, []);
 
+  // Les choix locaux partagent la chronologie des images du serveur : la palette
+  // suit toujours le dernier visuel ajouté, quelle que soit sa source.
+  const insertChoiceImage = useCallback(
+    (category: CategoryId, image: MoodboardImage) => {
+      setImages((previous) => [
+        ...previous.filter(
+          (item) => !item.id.startsWith(`choice:${category}:`),
+        ),
+        image,
+      ]);
+    },
+    [],
+  );
+  const clearChoiceImage = useCallback((category: CategoryId) => {
+    setImages((previous) =>
+      previous.filter((item) => !item.id.startsWith(`choice:${category}:`)),
+    );
+  }, []);
+
   return {
+    triggeredCategories,
+    insertChoiceImage,
+    clearChoiceImage,
     status,
     images,
     keywords,
@@ -187,5 +224,6 @@ export function useLiveMoodboard() {
     error: error || speech.error,
     socketState,
     segmentCount,
+    filteredCount,
   };
 }

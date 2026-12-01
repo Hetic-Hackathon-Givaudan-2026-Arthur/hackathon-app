@@ -9,7 +9,7 @@ const CONNECTION_LABELS: Record<Board['socketState'], string> = {
   disconnected: 'IA déconnectée', 'not-configured': 'WebSocket non configuré',
 };
 export function ListeningPanel({ board, onOpenSource }: { board: Board; onOpenSource: (target: SourceTarget, anchor: HTMLElement) => void }) {
-  const { status, listening, insight, transcript, interim, socketState, segmentCount, error } = board;
+  const { status, listening, insight, transcript, interim, socketState, segmentCount, filteredCount, error } = board;
   const active = status === 'running' && listening;
   const label = status === 'idle' ? 'Micro arrêté' : status === 'paused' ? 'Micro en pause' : status === 'finished' ? 'Écoute terminée' : active ? 'Micro actif · écoute en cours' : 'Démarrage du micro…';
   return (
@@ -23,7 +23,7 @@ export function ListeningPanel({ board, onOpenSource }: { board: Board; onOpenSo
         {transcript || interim ? <><span>{transcript}</span><span className="transcript-interim"> {interim}</span></> : <span className="transcript-placeholder">Les paroles apparaîtront ici. Seuls les segments confirmés sont envoyés à l’IA.</span>}
       </div>
       <p className="ws-indicator" role="status"><span className={`ws-dot ws-${socketState}`} />{CONNECTION_LABELS[socketState]}</p>
-      <p className="ws-indicator">{segmentCount} segment(s) pris en charge par le front · fréquence d’analyse définie par le serveur.</p>
+      <p className="ws-indicator">{segmentCount} segment(s) transmis ou en attente d’envoi à l’IA · {filteredCount} segment(s) filtré(s) pour les choix locaux.</p>
       {status === 'finished' && <p className="ws-indicator">Les résultats en cours peuvent encore arriver. Le dernier lot incomplet n’est pas forcé par le front.</p>}
       {error && <p className="live-error" role="alert">{error}</p>}
     </section>

@@ -70,11 +70,11 @@ export function SourceBubble({ target, anchor, onClose }: SourceBubbleProps) {
         <strong>{target.title}</strong>
       </div>
       <p className="source-bubble-lead">
-        {target.origin === 'client'
+        {target.origin === 'selection' ? 'Sélection effectuée manuellement pendant le rendez-vous.' : target.origin === 'client'
           ? 'Le client l’a dit ainsi :'
           : 'Déduit par l’outil à partir de ce que le client a dit :'}
       </p>
-      {target.sources.length === 0 && (
+      {target.sources.length === 0 && target.origin !== 'selection' && (
         <p className="source-bubble-empty">Aucune citation fournie par l’IA.</p>
       )}
       <ul className="source-bubble-list">
