@@ -1,7 +1,16 @@
+<<<<<<< HEAD
+=======
 import { useState, type ReactNode } from 'react';
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
 import { Brand } from './Brand';
-import type { MoodboardImage, ShareSnapshot } from '../types/moodboard';
+import type { ShareSnapshot } from '../types/moodboard';
 import { OriginBadge } from './OriginBadge';
+<<<<<<< HEAD
+
+/** Vue client : ce qui est partagé dans la visio. Lecture seule, sans sources ni réglages. */
+export function ClientView({ snapshot, logoSrc }: { snapshot: ShareSnapshot | null; logoSrc?: string }) {
+  const images = snapshot?.images ?? [];
+=======
 import { Atmosphere, PaletteSwatches } from '../features/experience/Atmosphere';
 import { DEFAULT_PALETTE } from '../features/experience/palette';
 import type { Palette } from '../features/experience/palette';
@@ -57,9 +66,94 @@ export function ClientView({ snapshot, logoSrc, choicesPanel }: { snapshot: Shar
   }
   return <><ClientComposition snapshot={snapshot} logoSrc={logoSrc} palette={palette} choicesPanel={choicesPanel} onOpen={image => setSelectedId(image.id)} onFullscreen={() => void fullscreen()}/>{selected && <ImageDetail key={selected.id} image={selected} onClose={() => setSelectedId(null)}/>}</>;
 }
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
 
-function ImageDetail({ image, onClose }: { image: MoodboardImage; onClose: () => void }) {
-  return <dialog aria-label={image.title} className="sensory-detail" ref={node => { if (node && !node.open) node.showModal(); }} onCancel={event => {event.preventDefault(); onClose();}} onClick={event => {if (event.target === event.currentTarget) onClose();}}>
-    <div className="sensory-detail-inner"><button autoFocus type="button" className="sensory-close" onClick={onClose} aria-label="Fermer">×</button><img src={image.src} alt={image.alt}/><div><div className="studio-kicker">{image.category}</div><h2>{image.title}</h2><OriginBadge origin={image.origin}/></div></div>
-  </dialog>;
+  return (
+    <div className="client-page">
+      <div className="client-inner">
+        <header className="client-header">
+          <Brand compact logoSrc={logoSrc} />
+          {snapshot?.company && (
+            <span className="client-company">{snapshot.company}</span>
+          )}
+        </header>
+
+        {!snapshot ? (
+          <section className="client-empty">
+            <h1>Rien à afficher pour le moment</h1>
+            <p>
+              Dans l’outil, terminez le rendez-vous puis appuyez sur Partager : cet
+              onglet se remplit alors tout seul.
+            </p>
+          </section>
+        ) : (
+          <>
+            <h1 className="client-title">Ce que nous avons retenu ensemble</h1>
+
+            <section aria-labelledby="c-values">
+              <h2 id="c-values" className="client-h2">
+                Grandes valeurs
+              </h2>
+              <ul className="client-chips">
+                {snapshot.keywords.map((keyword) => (
+                  <li key={keyword.text} className="client-chip">
+                    <span>{keyword.text}</span>
+                    <OriginBadge origin={keyword.origin} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section aria-labelledby="c-ideas">
+              <h2 id="c-ideas" className="client-h2">
+                Grandes idées
+              </h2>
+              <ul className="client-ideas">
+                {snapshot.insights.map((insight) => (
+                  <li key={insight.text} className="client-idea">
+                    <OriginBadge origin={insight.origin} />
+                    <p>{insight.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section aria-labelledby="c-board">
+              <h2 id="c-board" className="client-h2">
+                Moodboard
+              </h2>
+              {images.length === 0 && <p>Aucun visuel reçu.</p>}
+              <div className="client-board">
+                {images.map((image) => (
+                  <figure key={image.id} className="client-image">
+                    <img src={image.src} alt={image.alt} draggable={false} />
+                    <div className="image-shade" />
+                    <span className="client-image-badge">
+                      <OriginBadge origin={image.origin} compact />
+                    </span>
+                    <figcaption>
+                      <span>{image.category}</span>
+                      <strong>{image.title}</strong>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+
+            <footer className="client-legend">
+              <span>
+                <OriginBadge origin="client" /> vous l’avez dit
+              </span>
+              <span>
+                <OriginBadge origin="interpretation" /> déduit de vos propos
+              </span>
+              <span className="client-ask">
+                Dites-nous si quelque chose ne vous ressemble pas.
+              </span>
+            </footer>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }

@@ -1,17 +1,10 @@
-import os
-
 from application.commands import IngestSegmentCommand
 from domain.analysis.entities import Batch, Segment
 
-BATCH_SIZE_THRESHOLD = 2
+BATCH_SIZE_THRESHOLD = 5
 
 
 class BatchPolicy:
-    def __init__(self, threshold: int | None = None):
-        self.threshold = threshold if threshold is not None else int(os.environ.get("BATCH_SIZE_THRESHOLD", str(BATCH_SIZE_THRESHOLD)))
-        if self.threshold < 1:
-            raise ValueError("BATCH_SIZE_THRESHOLD must be >= 1")
-
     def accumulate(self, batches: dict[str, Batch], command: IngestSegmentCommand) -> Batch:
         batch = batches.setdefault(command.session_id, Batch(session_id=command.session_id))
         segment = Segment(
@@ -25,7 +18,7 @@ class BatchPolicy:
         return batch
 
     def should_flush(self, batch: Batch) -> bool:
-        return len(batch.segments) >= self.threshold
+        return len(batch.segments) >= BATCH_SIZE_THRESHOLD
 
     def reset(self, batches: dict[str, Batch], session_id: str) -> None:
         batches.pop(session_id, None)

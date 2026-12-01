@@ -16,6 +16,9 @@ import type { ResolvedChoiceAction } from '../services/liveShare';
 
 export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: () => void }) {
   const board = useLiveMoodboard();
+<<<<<<< HEAD
+  const brief = useBrief(client.company, board.keywords, board.insights, board.images);
+=======
   const [choices, setChoices] = useState<Choices>({});
   const [request, setRequest] = useState<ChoiceRequest | undefined>();
   const requestRef = useRef<ChoiceRequest | undefined>(undefined);
@@ -56,12 +59,23 @@ export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: ()
   }
   function finish() { cancelRequest(); board.finish(); }
   function remove(id: string) { const category = CATEGORIES.find(item => id.startsWith(`choice:${item.id}:`)); if (category) clear(category.id); else board.removeImage(id); }
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
   const { bubble, openSource, closeBubble } = useSourceBubble();
   function back() {
     if (board.status !== 'idle' && !window.confirm('Quitter ce rendez-vous ? Les résultats non exportés seront perdus.')) return;
     onBack();
   }
   return <>
+<<<<<<< HEAD
+    <WidgetLayout label="Moodboard en direct" headerAction={<button type="button" className="back-button" onClick={back}><Icon name="arrow-left" size={14} /> Préparation</button>}
+      footer={<MeetingActions status={board.status} shared={brief.shared} message={brief.message} onStart={board.start} onPause={board.togglePause} onFinish={board.finish} onModify={() => { closeBubble(); board.reopen(); }} onShare={brief.share} onExport={brief.exportBrief} />}>
+      <div className="client-strip" aria-label="Client du rendez-vous">
+        <div className="client-strip-main"><div className="client-strip-top"><strong>{client.company || 'Client sans nom'}</strong>{client.sector && <span className="client-sector">{SECTOR_LABELS[client.sector]}</span>}</div><span>{[client.contactName, client.contactRole].filter(Boolean).join(' · ') || 'Interlocuteur non renseigné'}</span></div>
+      </div>
+      <div className="widget-scroll">
+        <ListeningPanel board={board} onOpenSource={openSource} />
+        <CreativeResults keywords={board.keywords} images={board.images} status={board.status} onRemove={board.removeImage} onOpenSource={openSource} />
+=======
     <WidgetLayout label="Moodboard en direct" headerAction={<div className="studio-header-actions"><button type="button" className="back-button studio-present" onClick={brief.share}><Icon name="sparkles" size={15} /> Vue client</button><button type="button" className="back-button" onClick={back}><Icon name="arrow-left" size={14} /> Préparation</button></div>}
       footer={<MeetingActions status={board.status} shared={brief.shared} message={brief.message} onStart={board.start} onPause={board.togglePause} onFinish={finish} onModify={() => { closeBubble(); board.reopen(); }} onShare={brief.share} onExport={brief.exportBrief} />}>
       <div className="client-strip" aria-label="Client du rendez-vous">
@@ -85,6 +99,7 @@ export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: ()
           </section>
           <CreativeResults keywords={keywords} images={images} status={board.status} onRemove={remove} onOpenSource={openSource} />
         </div>
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
       </div>
     </WidgetLayout>
     {bubble && <SourceBubble target={bubble.target} anchor={bubble.anchor} onClose={closeBubble} />}

@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   buildSnapshot,
   createShareId,
   shareUrl,
   writeSnapshot,
 } from '../../services/share';
+<<<<<<< HEAD
+import { exportClientPage } from '../../services/exportClientPage';
+import type { Insight, Keyword, MoodboardImage } from '../../types/moodboard';
+=======
 import { openLiveShare, resolveChoiceAction } from '../../services/liveShare';
 import type {
   LiveShareMessage,
@@ -19,19 +23,34 @@ import type {
   MeetingStatus,
   ShareSnapshot,
 } from '../../types/moodboard';
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
 
 export function useBrief(
   company: string,
   keywords: Keyword[],
   insights: Insight[],
   images: MoodboardImage[],
+<<<<<<< HEAD
+=======
   status: MeetingStatus,
   interaction: ChoiceInteraction,
   onChoice: (action: ResolvedChoiceAction) => void,
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
 ) {
   const [shareId] = useState(createShareId);
   const [shared, setShared] = useState(false);
   const [message, setMessage] = useState('');
+<<<<<<< HEAD
+  useEffect(() => {
+    if (!shared) return;
+    if (
+      !writeSnapshot(
+        shareId,
+        buildSnapshot(company, keywords, insights, images),
+      )
+    ) {
+      setShared(false);
+=======
   const channelRef = useRef<BroadcastChannel | null>(null);
   const latestRef = useRef<ShareSnapshot | null>(null);
 
@@ -81,12 +100,21 @@ export function useBrief(
     latestRef.current = snapshot;
     channelRef.current?.postMessage({ type: 'snapshot', snapshot });
     if (!writeSnapshot(shareId, snapshot)) {
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
       setMessage(
-        channelRef.current
-          ? 'Vue client en direct. Stockage local plein : gardez l’atelier ouvert ou exportez le brief.'
-          : 'Stockage local indisponible. Exportez le brief en HTML.',
+        'Le stockage local est plein ou indisponible. Exportez le brief en HTML.',
       );
     }
+<<<<<<< HEAD
+  }, [shareId, shared, company, keywords, insights, images]);
+  function share() {
+    if (
+      !writeSnapshot(
+        shareId,
+        buildSnapshot(company, keywords, insights, images),
+      )
+    ) {
+=======
   }, [
     shareId,
     shared,
@@ -110,20 +138,28 @@ export function useBrief(
     latestRef.current = snapshot;
     const persisted = writeSnapshot(shareId, snapshot);
     if (!persisted && typeof BroadcastChannel === 'undefined') {
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
       setMessage('Partage local impossible. Exportez le brief en HTML.');
       return;
     }
     setShared(true);
-    channelRef.current?.postMessage({ type: 'snapshot', snapshot });
     window.open(shareUrl(shareId), '_blank', 'noopener,noreferrer');
     setMessage(
+<<<<<<< HEAD
+      'Vue client ouverte dans un onglet : partagez-la pendant votre visio.',
+=======
       'Vue client ouverte : le client choisit les inspirations dans son onglet.',
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
     );
   }
   async function exportBrief() {
     try {
       const { fileName, outcome } = await exportClientPage(
+<<<<<<< HEAD
+        buildSnapshot(company, keywords, insights, images),
+=======
         buildSnapshot(company, keywords, insights, images, status, interaction),
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
       );
       setMessage(
         outcome === 'requested'

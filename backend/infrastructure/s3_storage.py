@@ -60,12 +60,7 @@ class S3ObjectStore:
             Bucket=bucket,
             Key=key,
         )
-        def read_and_close():
-            try:
-                return response["Body"].read()
-            finally:
-                response["Body"].close()
-        return await asyncio.to_thread(read_and_close)
+        return await asyncio.to_thread(response["Body"].read)
 
     async def list_objects(self, bucket: str, prefix: str = "") -> list[dict]:
         """List objects available under a bucket prefix for catalog searches."""

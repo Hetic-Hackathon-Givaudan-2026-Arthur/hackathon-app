@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { MoodboardImage } from '../types/moodboard';
 import type { SourceTarget } from './SourceBubble';
 import { Icon } from './Icon';
@@ -15,7 +14,6 @@ export function MoodboardCard({
   onRemove,
   onOpenSource,
 }: MoodboardCardProps) {
-  const [loaded, setLoaded] = useState(false);
   const target: SourceTarget = {
     id: `img:${image.id}`,
     title: image.title,
@@ -25,12 +23,12 @@ export function MoodboardCard({
 
   return (
     <article
-      className={`image-card scent-card ${loaded ? 'is-developed' : ''}`}
+      className="image-card"
       data-source-trigger
       onClick={(event) => onOpenSource(target, event.currentTarget)}
     >
-      <img src={image.src} alt={image.alt} loading="eager" draggable={false} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
-      <div className="image-shade" /><span className="scent-sweep" aria-hidden="true" />
+      <img src={image.src} alt={image.alt} loading="eager" draggable={false} />
+      <div className="image-shade" />
       <button
         className="origin-trigger"
         type="button"

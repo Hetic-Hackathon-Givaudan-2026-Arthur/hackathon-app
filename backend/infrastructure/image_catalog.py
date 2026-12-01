@@ -1,138 +1,216 @@
-"""Offline incremental S3 indexing and live SQL retrieval via a shared encoder."""
-import asyncio
-import hashlib
 import json
 import logging
-import mimetypes
+import math
 import os
+from typing import Protocol
 
 from domain.analysis.entities import ImageRequest, VisualQuery
-from infrastructure.clip_embeddings import SiglipEmbedder
-from infrastructure.pgvector_image_repository import AssetVector, PgVectorImageRepository
+from infrastructure.ollama_image_models import OllamaImageCaptioner, OllamaTextEmbedder
 from infrastructure.s3_storage import S3ObjectStore
 
 logger = logging.getLogger(__name__)
-_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 
-def catalog_id(endpoint, bucket, prefix):
-    return hashlib.sha256(json.dumps([endpoint.rstrip("/"), bucket, prefix], separators=(",", ":")).encode()).hexdigest()
+class TextEmbedder(Protocol):
+    """Create vectors for search queries and image captions."""
+
+    async def embed(self, text: str) -> list[float]:
+        """Return a semantic embedding for text."""
+        ...
+
+
+class ImageCaptioner(Protocol):
+    """Describe image content before it is added to the vector index."""
+
+    async def caption(self, image: bytes, content_type: str) -> str:
+        """Return a concise semantic description of an image."""
+        ...
 
 
 class S3ImageCatalog:
-    def __init__(self, store, bucket, repository, encoder, prefix="", *, batch_size=8,
-                 download_workers=6, candidate_limit=12, auto_index=False, refresh_seconds=120):
-        self._store, self._bucket, self._repo, self._encoder = store, bucket, repository, encoder
+    """Index image captions as vectors in S3 and rank them by cosine similarity."""
+
+    def __init__(
+        self,
+        store: S3ObjectStore,
+        bucket: str,
+        captioner: ImageCaptioner,
+        embedder: TextEmbedder,
+        prefix: str = "",
+        index_key: str = "uploads/.image-vectors.json",
+    ) -> None:
+        """Initialize the object store and local Ollama model adapters."""
+        self._store = store
+        self._bucket = bucket
+        self._captioner = captioner
+        self._embedder = embedder
         self._prefix = prefix
-        self._batch_size = max(1, min(64, batch_size))
-        self._downloads = asyncio.Semaphore(max(1, min(32, download_workers)))
-        self._candidate_limit = max(1, min(100, candidate_limit))
-        self._auto_index, self._refresh = auto_index, max(5, refresh_seconds)
-        self._worker = None
-        self._lock = asyncio.Lock()
+        self._index_key = index_key
 
     @classmethod
-    def from_env(cls):
-        bucket, dsn = os.getenv("ASSETS_BUCKET"), os.getenv("DATABASE_URL")
-        if not bucket or not dsn:
-            raise RuntimeError("ASSETS_BUCKET and DATABASE_URL are required")
-        endpoint = os.getenv("AWS_ENDPOINT_URL_S3") or os.getenv("WS_ENDPOINT_URL_S3", "")
-        prefix = os.getenv("ASSETS_PREFIX", "")
-        return cls(S3ObjectStore.from_env(), bucket,
-                   PgVectorImageRepository(dsn, catalog_id(endpoint, bucket, prefix), bucket),
-                   SiglipEmbedder.from_env(), prefix,
-                   batch_size=int(os.getenv("CLIP_INDEX_BATCH_SIZE", "8")),
-                   download_workers=int(os.getenv("CLIP_DOWNLOAD_WORKERS", "6")),
-                   candidate_limit=int(os.getenv("ASSETS_SEARCH_CANDIDATES", "12")),
-                   auto_index=os.getenv("ASSETS_AUTO_INDEX", "false").lower() in {"true", "1", "yes"},
-                   refresh_seconds=float(os.getenv("ASSETS_REFRESH_SECONDS", "120")))
+    def from_env(cls) -> "S3ImageCatalog":
+        """Compose image indexing with the configured bucket and Ollama models."""
+        bucket = os.environ.get("ASSETS_BUCKET")
+        if not bucket:
+            raise RuntimeError("ASSETS_BUCKET is required for image search")
+        base_url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
+        return cls(
+            store=S3ObjectStore.from_env(),
+            bucket=bucket,
+            captioner=OllamaImageCaptioner(
+                base_url,
+                os.environ.get("OLLAMA_VISION_MODEL", "mimo-v2.6"),
+            ),
+            embedder=OllamaTextEmbedder(
+                base_url,
+                os.environ.get("OLLAMA_EMBEDDING_MODEL", "embeddinggemma"),
+            ),
+            prefix=os.environ.get("ASSETS_PREFIX", ""),
+            index_key=os.environ.get(
+                "ASSETS_VECTOR_INDEX_KEY", "uploads/.image-vectors.json"
+            ),
+        )
 
-    def start(self):
-        if self._worker is None:
-            self._worker = asyncio.create_task(self._run())
-
-    async def close(self):
-        if self._worker is not None:
-            self._worker.cancel()
-            try:
-                await self._worker
-            except asyncio.CancelledError:
-                pass
-            self._worker = None
-
-    async def _run(self):
-        # Warm the encoder without blocking WebSocket startup. No S3 scan by default.
-        try:
-            await self._encoder.embed_text("fragrance botanical moodboard")
-            logger.info("visual.search.ready")
-        except Exception:
-            logger.exception("visual.search.warmup_failed")
-        if not self._auto_index:
-            return
-        while True:
-            try:
-                await self.refresh_once()
-            except Exception:
-                logger.exception("visual.index.refresh_failed")
-            await asyncio.sleep(self._refresh)
-
-    async def _download(self, key):
-        async with self._downloads:
-            try:
-                data = await self._store.get_bytes(self._bucket, key)
-                if not data:
-                    raise ValueError("empty object")
-                return data
-            except Exception:
-                logger.exception("visual.image.download_failed image_id=%s", key)
-                return None
-
-    async def refresh_once(self):
-        async with self._lock:
-            existing = await self._repo.existing()
-            logger.info("visual.index.loaded indexed_count=%d", len(existing))
-            objects = await self._store.list_objects(self._bucket, self._prefix)
-            images = {o["Key"]: o for o in objects if os.path.splitext(o.get("Key", "").lower())[1] in _EXTENSIONS}
-            logger.info("visual.image_catalog.scanned prefix=%s image_count=%d", self._prefix, len(images))
-            stale = [k for k, etag in existing.items() if k not in images or etag != images[k].get("ETag", "")]
-            # Only prune after a complete, successful list. Never serve stale vectors for replaced objects.
-            await self._repo.delete(stale)
-            valid = set(existing) - set(stale)
-            pending = [k for k in images if k not in valid]
-            failures = 0
-            for offset in range(0, len(pending), self._batch_size):
-                keys = pending[offset:offset+self._batch_size]
-                downloaded = await asyncio.gather(*(self._download(k) for k in keys))
-                usable = [(k, data) for k, data in zip(keys, downloaded) if data is not None]
-                failures += len(keys) - len(usable)
-                if not usable:
-                    continue
-                vectors = await self._encoder.embed_images([data for _, data in usable])
-                if len(vectors) != len(usable):
-                    raise ValueError("Encoder returned wrong batch size")
-                entries = []
-                for (key, _), vector in zip(usable, vectors):
-                    if vector is None:
-                        failures += 1
-                        logger.warning("visual.image.index_failed image_id=%s", key)
-                        continue
-                    entries.append(AssetVector(key, images[key].get("ETag", ""), mimetypes.guess_type(key)[0] or "image/jpeg", vector))
-                # One committed transaction per batch. A restart reuses all committed rows.
-                await self._repo.upsert(entries)
-                valid.update(e.key for e in entries)
-                logger.info("visual.index.batch_committed indexed_count=%d total=%d failed_count=%d", len(valid), len(images), failures)
-            status = {"indexed_count": len(valid), "image_count": len(images), "pending_count": len(images)-len(valid), "failed_count": failures}
-            logger.info("visual.index.pass_completed %s", status)
-            return status
-
-    async def find_fresh(self, query, references, exclude):
-        return await self.find(query, references, exclude=exclude)
-
-    async def find(self, query: VisualQuery, references: list[str], *, exclude=None):
-        text = " ".join(dict.fromkeys([query.query, *references])).strip()
-        if not text:
+    async def find(
+        self, query: VisualQuery, references: list[str]
+    ) -> list[ImageRequest]:
+        """Update the S3 vector index and return its highest-scoring image."""
+        query_text = " ".join(dict.fromkeys([query.query, *references])).strip()
+        if not query_text:
             return []
-        vector = await self._encoder.embed_text(text)
-        rows = await self._repo.search(vector, exclude or set(), self._candidate_limit)
-        logger.info("visual.vector_search.completed result_count=%d", len(rows))
-        return [ImageRequest(key, f"s3://{self._bucket}/{key}", mime) for key, mime, _ in rows]
+
+        query_vector = await self._embedder.embed(query_text)
+        _validate_vector(query_vector)
+        objects = await self._store.list_objects(self._bucket, self._prefix)
+        index, changed = await self._load_index(objects)
+        image_keys = {
+            item.get("Key", "")
+            for item in objects
+            if _is_image_key(item.get("Key", ""))
+        }
+        logger.info(
+            "visual.image_catalog.scanned prefix=%s object_count=%d image_count=%d",
+            self._prefix,
+            len(objects),
+            len(image_keys),
+        )
+        stale_keys = set(index) - image_keys
+        if stale_keys:
+            for key in stale_keys:
+                del index[key]
+            changed = True
+
+        for item in objects:
+            key = item.get("Key", "")
+            if not _is_image_key(key):
+                continue
+            etag = item.get("ETag", "")
+            saved = index.get(key)
+            if saved is not None and saved.get("etag") == etag:
+                continue
+
+            content_type = item.get("ContentType") or _content_type(key)
+            image_data = await self._store.get_bytes(self._bucket, key)
+            caption = await self._captioner.caption(image_data, content_type)
+            vector = await self._embedder.embed(caption)
+            _validate_vector(vector)
+            index[key] = {
+                "etag": etag,
+                "caption": caption,
+                "embedding": vector,
+                "content_type": content_type,
+            }
+            changed = True
+            logger.info("visual.image.indexed image_id=%s", key)
+
+        if changed:
+            await self._save_index(index)
+
+        ranked = []
+        for key, entry in index.items():
+            if not key.startswith(self._prefix) or not _is_image_key(key):
+                continue
+            score = _cosine_similarity(query_vector, entry["embedding"])
+            ranked.append((score, key, entry))
+        ranked.sort(key=lambda result: result[0], reverse=True)
+
+        requests = [
+            ImageRequest(
+                image_id=key,
+                source_url=f"s3://{self._bucket}/{key}",
+                content_type=entry["content_type"],
+            )
+            for _, key, entry in ranked[:1]
+        ]
+        logger.info(
+            "visual.vector_search.completed indexed_count=%d result_count=%d",
+            len(index),
+            len(requests),
+        )
+        return requests
+
+    async def _load_index(
+        self, objects: list[dict]
+    ) -> tuple[dict[str, dict], bool]:
+        """Load the persisted vector index or create an empty one."""
+        if not any(item.get("Key") == self._index_key for item in objects):
+            return {}, False
+        payload = json.loads(
+            await self._store.get_bytes(self._bucket, self._index_key)
+        )
+        if (
+            not isinstance(payload, dict)
+            or payload.get("version") != 1
+            or not isinstance(payload.get("items"), dict)
+        ):
+            raise ValueError(f"Invalid image vector index: {self._index_key}")
+        return payload["items"], False
+
+    async def _save_index(self, index: dict[str, dict]) -> None:
+        """Persist image captions and vectors as a JSON object in S3."""
+        payload = json.dumps(
+            {"version": 1, "items": index},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        await self._store.put_bytes(
+            self._bucket,
+            self._index_key,
+            payload,
+            "application/json",
+        )
+
+
+def _is_image_key(key: str) -> bool:
+    """Check whether an object key has a supported image extension."""
+    return os.path.splitext(key.lower())[1] in _IMAGE_EXTENSIONS
+
+
+def _content_type(key: str) -> str:
+    """Infer an image MIME type from its object key extension."""
+    extension = os.path.splitext(key.lower())[1]
+    return {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+    }.get(extension, "application/octet-stream")
+
+
+def _validate_vector(vector: list[float]) -> None:
+    """Reject malformed vectors before persisting or comparing embeddings."""
+    if not vector or any(not math.isfinite(value) for value in vector):
+        raise ValueError("Embedding model returned an invalid vector")
+
+
+def _cosine_similarity(left: list[float], right: list[float]) -> float:
+    """Compute cosine similarity for two vectors with matching dimensions."""
+    if len(left) != len(right):
+        raise ValueError("Embedding vectors have different dimensions")
+    left_norm = math.sqrt(sum(value * value for value in left))
+    right_norm = math.sqrt(sum(value * value for value in right))
+    if not left_norm or not right_norm:
+        return 0.0
+    return sum(a * b for a, b in zip(left, right)) / (left_norm * right_norm)

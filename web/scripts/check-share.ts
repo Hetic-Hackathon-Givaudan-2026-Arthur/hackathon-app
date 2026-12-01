@@ -47,8 +47,6 @@ const snapshot = buildSnapshot(
     },
   ],
 );
-const liveSnapshot = buildSnapshot('Parfumeur', [], [], [], 'running');
-assert.equal(liveSnapshot.status, 'running');
 assert.equal(writeSnapshot(id, snapshot), true);
 assert.deepEqual(readSnapshot(id), snapshot);
 assert.equal(readSnapshot(otherId), null);

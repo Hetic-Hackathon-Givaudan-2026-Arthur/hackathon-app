@@ -166,7 +166,7 @@ def build_local_visual_model() -> LLM2VisualService:
 
 
 def build_s3_image_catalog() -> S3ImageCatalog:
-    """Compose the SigLIP/pgvector image catalog from environment configuration."""
+    """Compose the captioned vector image catalog from environment configuration."""
     return S3ImageCatalog.from_env()
 
 

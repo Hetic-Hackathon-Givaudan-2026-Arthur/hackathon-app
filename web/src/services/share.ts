@@ -1,7 +1,6 @@
 import type {
   ChoiceInteraction,
   Insight,
-  MeetingStatus,
   Keyword,
   MoodboardImage,
   ShareSnapshot,
@@ -23,6 +22,10 @@ export function buildSnapshot(
   keywords: Keyword[],
   insights: Insight[],
   images: MoodboardImage[],
+<<<<<<< HEAD
+): ShareSnapshot {
+  return { company, keywords, insights, images, updatedAt: Date.now() };
+=======
   status?: MeetingStatus,
   interaction?: ChoiceInteraction,
 ): ShareSnapshot {
@@ -35,6 +38,7 @@ export function buildSnapshot(
     ...(status ? { status } : {}),
     ...(interaction ? { interaction } : {}),
   };
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
 }
 export function writeSnapshot(
   shareId: string,

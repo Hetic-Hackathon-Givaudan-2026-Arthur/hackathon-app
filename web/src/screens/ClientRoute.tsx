@@ -2,16 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { ClientView } from '../components/ClientView';
 import { TriggeredChoices } from '../features/live/TriggeredChoices';
 import { isShareKey, readSnapshot } from '../services/share';
+<<<<<<< HEAD
+
+/** Vue locale en lecture seule ; les mises à jour viennent de l’autre onglet. */
+=======
 import { openLiveShare } from '../services/liveShare';
 import type { ChoiceAction, LiveShareMessage } from '../services/liveShare';
 import type { ShareSnapshot } from '../types/moodboard';
 
 /** Interactive view on the same origin/browser profile. Storage is a read-only refresh cache. */
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
 export function ClientRoute({ shareId }: { shareId: string }) {
   const [snapshot, setSnapshot] = useState(() => readSnapshot(shareId));
   const [connected, setConnected] = useState(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
+<<<<<<< HEAD
+    const onStorage = (event: StorageEvent) => { if (isShareKey(event.key)) setSnapshot(readSnapshot(shareId)); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+=======
     let lastSeen = 0;
     let hasLiveSnapshot = false;
     const receive = (next: ShareSnapshot | null) => {
@@ -45,6 +55,7 @@ export function ClientRoute({ shareId }: { shareId: string }) {
     }, 3000);
     receive(readSnapshot(shareId));
     return () => { window.clearInterval(timer); window.removeEventListener('storage', onStorage); channel?.close(); channelRef.current = null; };
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
   }, [shareId]);
 
   function send(action: ChoiceAction) {

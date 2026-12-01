@@ -52,8 +52,11 @@ export interface ShareSnapshot {
   insights: Insight[];
   images: MoodboardImage[];
   updatedAt: number;
+<<<<<<< HEAD
+=======
   status?: MeetingStatus;
   interaction?: ChoiceInteraction;
+>>>>>>> 69a0ee48d3f49991aa4fc2135b19a90a3a9289e9
 }
 
 export type MeetingStatus = 'idle' | 'running' | 'paused' | 'finished';

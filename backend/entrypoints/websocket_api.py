@@ -17,8 +17,6 @@ from pipelines.visual.service import VisualPipelineService
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
-# Expose indexing/warmup/search diagnostics under normal uvicorn startup.
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
 class SegmentPayload(BaseModel):
@@ -111,18 +109,15 @@ async def _run_visual_worker(
                 task.context.session_id,
                 task.analysis_id,
             )
-            try:
-                await websocket_manager.send(
-                    task.context.session_id,
-                    {
-                        "event": "error",
-                        "code": "visual_processing_failed",
-                        "message": "Le traitement visuel a échoué.",
-                        "analysis_id": task.analysis_id,
-                    },
-                )
-            except Exception:
-                logger.exception("visual.worker.error_delivery_failed")
+            await websocket_manager.send(
+                task.context.session_id,
+                {
+                    "event": "error",
+                    "code": "visual_processing_failed",
+                    "message": "Le traitement visuel a échoué.",
+                    "analysis_id": task.analysis_id,
+                },
+            )
 
 
 def create_app(start_visual_worker: bool = True) -> FastAPI:
@@ -135,10 +130,8 @@ def create_app(start_visual_worker: bool = True) -> FastAPI:
     async def lifespan(_app: FastAPI):
         """Start and stop the optional visual worker with the application."""
         worker = None
-        pipeline = None
         if start_visual_worker:
             pipeline = build_local_visual_pipeline(task_queue, delivery)
-            pipeline.start()
             worker = asyncio.create_task(
                 _run_visual_worker(task_queue, pipeline, websocket_manager)
             )
@@ -151,8 +144,6 @@ def create_app(start_visual_worker: bool = True) -> FastAPI:
                     await worker
                 except asyncio.CancelledError:
                     pass
-            if pipeline is not None:
-                await pipeline.close()
 
     application = FastAPI(lifespan=lifespan)
     application.state.websocket_manager = websocket_manager

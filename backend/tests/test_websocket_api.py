@@ -35,11 +35,6 @@ class FakeLLM1Client:
 class AnalysisWebSocketContractTest(unittest.TestCase):
     """Verify the single analysis WebSocket request and response contract."""
 
-    def setUp(self):
-        config = patch.dict(os.environ, {"BATCH_SIZE_THRESHOLD": "5", "ASSETS_IMAGES_PER_BATCH": "2", "VISUAL_USE_LLM2": "true"})
-        config.start()
-        self.addCleanup(config.stop)
-
     def test_analysis_model_uses_configured_qwen_for_llm1(self):
         """Verify LLM 1 composes Ollama with the configured Qwen model."""
         with patch.dict(
@@ -139,8 +134,7 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
                         "best-image",
                         "s3://assets/best-image.webp",
                         "image/webp",
-                    ),
-                    ImageRequest("second-image", "s3://assets/second-image.webp", "image/webp")
+                    )
                 ]
 
         class FakeImageFetcher:
@@ -148,7 +142,7 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
 
             async def fetch(self, request):
                 """Record retrieval and return the image transport payload."""
-                if request.image_id not in {"best-image", "second-image"}:
+                if request.image_id != "best-image":
                     raise AssertionError("unexpected image selected")
                 trace.append("fetch")
                 data = b"fake-image"
@@ -226,8 +220,6 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
                     text_result = websocket.receive_json()
                     visual_result = websocket.receive_json()
                     image_bytes = websocket.receive_bytes()
-                    second_visual = websocket.receive_json()
-                    second_bytes = websocket.receive_bytes()
 
         self.assertEqual(text_result["event"], "analysis_result")
         self.assertEqual(visual_result["event"], "visual_result")
@@ -240,10 +232,7 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
             len(image_bytes),
         )
         self.assertEqual(image_bytes, b"fake-image")
-        self.assertEqual(second_visual["analysis"]["images"][0]["image_id"], "second-image")
-        self.assertEqual(second_visual["analysis"]["analysis_id"], text_result["analysis"]["analysis_id"])
-        self.assertEqual(second_bytes, b"fake-image")
         self.assertEqual(
             trace,
-            ["llm2", "rag", "search", "fetch", "delivery", "fetch", "delivery", "ack"],
+            ["llm2", "rag", "search", "fetch", "delivery", "ack"],
         )
