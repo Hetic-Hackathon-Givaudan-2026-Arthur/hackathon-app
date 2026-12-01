@@ -46,6 +46,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 5173,
+      allowedHosts: ['.ngrok-free.app'],
       proxy: {
         '/ws': {
           target: backend.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:'),

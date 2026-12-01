@@ -14,13 +14,19 @@ export type ChoiceAction =
       optionId: string | null;
       fallback?: boolean;
     }
-  | { type: 'choice-dismiss'; categoryId: CategoryId; requestId: string };
+  | {
+      type: 'choice-dismiss';
+      categoryId: CategoryId;
+      requestId: string;
+    };
+
 export type ResolvedChoiceAction = {
   categoryId: CategoryId;
   requestId: string;
   choice: Choice | null;
   dismissed: boolean;
 };
+
 export type LiveShareMessage =
   | { type: 'request' }
   | { type: 'snapshot'; snapshot: ShareSnapshot }
@@ -38,16 +44,22 @@ export function resolveChoiceAction(
 ): ResolvedChoiceAction | null {
   const interaction = snapshot?.interaction;
   const request = interaction?.request;
+
   if (
     !interaction ||
     !request ||
     !['running', 'paused'].includes(snapshot?.status ?? '')
   )
     return null;
+
   if (typeof value !== 'object' || value === null) return null;
+
   const action = value as Partial<ChoiceAction>;
+
   if (action.type !== 'choice' && action.type !== 'choice-dismiss') return null;
+
   const category = CATEGORIES.find((item) => item.id === action.categoryId);
+
   if (
     !category ||
     !interaction.ids.includes(category.id) ||
@@ -55,14 +67,27 @@ export function resolveChoiceAction(
     request.requestId !== action.requestId
   )
     return null;
-  const base = { categoryId: category.id, requestId: request.requestId };
+
+  const base = {
+    categoryId: category.id,
+    requestId: request.requestId,
+  };
+
   if (action.type === 'choice-dismiss')
     return { ...base, choice: null, dismissed: true };
+
+  // Vérification explicite pour TypeScript.
+  if (action.type !== 'choice') return null;
+
   if (action.optionId === null)
     return { ...base, choice: null, dismissed: false };
+
   const option = category.options.find((item) => item.id === action.optionId);
+
   if (!option || typeof action.fallback !== 'boolean') return null;
+
   const entry = imageBank[option.id];
+
   return {
     ...base,
     dismissed: false,
