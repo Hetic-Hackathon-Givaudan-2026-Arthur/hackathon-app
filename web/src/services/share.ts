@@ -1,4 +1,5 @@
 import type {
+  ChoiceInteraction,
   Insight,
   MeetingStatus,
   Keyword,
@@ -23,6 +24,7 @@ export function buildSnapshot(
   insights: Insight[],
   images: MoodboardImage[],
   status?: MeetingStatus,
+  interaction?: ChoiceInteraction,
 ): ShareSnapshot {
   return {
     company,
@@ -31,6 +33,7 @@ export function buildSnapshot(
     images,
     updatedAt: Date.now(),
     ...(status ? { status } : {}),
+    ...(interaction ? { interaction } : {}),
   };
 }
 export function writeSnapshot(

@@ -7,7 +7,7 @@ export function OriginBadge({ origin, compact = false }: { origin: Origin; compa
   return (
     <span className={`origin-badge origin-${origin}`} title={ORIGIN_LABELS[origin]} aria-label={ORIGIN_LABELS[origin]}>
       <Icon
-        name={origin === 'client' ? 'quote' : 'sparkles'}
+        name={origin === 'client' ? 'quote' : origin === 'selection' ? 'check' : 'sparkles'}
         size={11}
         strokeWidth={2.1}
       />

@@ -132,3 +132,9 @@
   border-left: 3px solid #5f8a77;
   overflow-wrap: anywhere;
 }
+
+.origin-selection {
+  background: #e3eddf;
+  color: #285a46;
+  border-color: #c4d6c1;
+}

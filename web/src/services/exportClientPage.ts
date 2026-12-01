@@ -58,9 +58,26 @@ export async function exportClientPage(
   const fileName = clientPageFileName(snapshot.company);
   const latest = snapshot.images.at(-1);
   const palette = latest ? await paletteFromImage(latest.src) : undefined;
+  const images = await Promise.all(
+    snapshot.images.map(async (image) => {
+      if (!image.src.startsWith('/images/')) return image;
+      const response = await fetch(image.src);
+      if (!response.ok) throw new Error('Image locale indisponible');
+      const blob = await response.blob();
+      if (!blob.type.startsWith('image/'))
+        throw new Error('Image locale invalide');
+      const src = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      return { ...image, src };
+    }),
+  );
   return saveTextFile(
     fileName,
-    buildClientPageHtml(snapshot, palette),
+    buildClientPageHtml({ ...snapshot, images }, palette),
     'text/html;charset=utf-8',
   ).then((outcome) => ({ fileName, outcome }));
 }

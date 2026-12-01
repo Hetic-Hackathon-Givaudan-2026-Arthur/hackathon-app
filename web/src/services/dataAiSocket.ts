@@ -5,7 +5,7 @@ import {
   VisualFrames,
 } from './liveProtocol.ts';
 import type { DataAiEvent } from './liveProtocol.ts';
-import type { MoodboardImage } from '../types/moodboard.ts';
+import type { MoodboardImage } from '../types/moodboard';
 
 export type SocketState =
   | 'not-configured'

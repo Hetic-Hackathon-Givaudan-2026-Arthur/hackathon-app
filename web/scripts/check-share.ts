@@ -60,3 +60,80 @@ assert.equal(writeSnapshot(id, snapshot), false);
 console.log(
   'OK : partage réel, isolation de l’ancienne démo, images, erreur de stockage.',
 );
+
+// Seul le commercial ouvre une scène, les messages d'une scène ancienne sont rejetés.
+const { resolveChoiceAction } = await import('../src/services/liveShare.ts');
+const request = { categoryId: 'fruit' as const, requestId: 'request-1' };
+const interactive = buildSnapshot('Parfumeur', [], [], [], 'running', {
+  ids: ['fruit'],
+  choices: {},
+  request,
+});
+const action = {
+  type: 'choice',
+  ...request,
+  optionId: 'citron',
+  fallback: false,
+};
+const choice = resolveChoiceAction(
+  { ...action, src: 'https://invalid.example' },
+  interactive,
+);
+assert.equal(choice?.choice?.src, '/images/bank/citron.jpg');
+assert.equal(choice?.choice?.option.label, 'Citron');
+assert.equal(
+  resolveChoiceAction(
+    { ...action, optionId: 'kiwi', fallback: true },
+    interactive,
+  )?.choice?.src,
+  '/images/fallback/kiwi.jpg',
+);
+assert.deepEqual(
+  resolveChoiceAction({ ...action, optionId: null }, interactive),
+  { ...request, choice: null, dismissed: false },
+);
+assert.deepEqual(
+  resolveChoiceAction({ type: 'choice-dismiss', ...request }, interactive),
+  { ...request, choice: null, dismissed: true },
+);
+assert.equal(
+  resolveChoiceAction(
+    { ...action, categoryId: 'sud', optionId: 'calanques' },
+    interactive,
+  ),
+  null,
+);
+assert.equal(
+  resolveChoiceAction({ ...action, optionId: 'calanques' }, interactive),
+  null,
+);
+assert.equal(
+  resolveChoiceAction({ ...action, fallback: undefined }, interactive),
+  null,
+);
+assert.equal(
+  resolveChoiceAction({ ...action, requestId: 'old' }, interactive),
+  null,
+);
+assert.equal(
+  resolveChoiceAction({ ...action, requestId: undefined }, interactive),
+  null,
+);
+assert.equal(
+  resolveChoiceAction(action, {
+    ...interactive,
+    interaction: { ids: ['fruit'], choices: {} },
+  }),
+  null,
+);
+assert.equal(
+  resolveChoiceAction(action, { ...interactive, status: 'finished' }),
+  null,
+);
+assert.equal(
+  resolveChoiceAction(action, { ...interactive, status: 'idle' }),
+  null,
+);
+console.log(
+  'OK : ouverture commerciale obligatoire, nonce, annulation, retrait et refus des réponses anciennes.',
+);

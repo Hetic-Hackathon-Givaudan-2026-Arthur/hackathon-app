@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Brand } from './Brand';
 import type { MoodboardImage, ShareSnapshot } from '../types/moodboard';
 import { OriginBadge } from './OriginBadge';
@@ -19,7 +19,7 @@ function ClientImage({ image, onOpen, staticView }: { image: MoodboardImage; onO
 }
 
 /** Pure presentation shared by the live view and static HTML export. */
-export function ClientComposition({ snapshot, logoSrc, palette = DEFAULT_PALETTE, onOpen, onFullscreen }: { snapshot: ShareSnapshot | null; logoSrc?: string; palette?: Palette; onOpen?: (image: MoodboardImage) => void; onFullscreen?: () => void }) {
+export function ClientComposition({ snapshot, logoSrc, palette = DEFAULT_PALETTE, onOpen, onFullscreen, choicesPanel }: { snapshot: ShareSnapshot | null; logoSrc?: string; palette?: Palette; onOpen?: (image: MoodboardImage) => void; onFullscreen?: () => void; choicesPanel?: ReactNode }) {
   const images = snapshot?.images ?? [];
   const finished = !!snapshot && (!snapshot.status || snapshot.status === 'finished');
   const hasContent = !!(images.length || snapshot?.keywords.length || snapshot?.insights.length);
@@ -36,25 +36,26 @@ export function ClientComposition({ snapshot, logoSrc, palette = DEFAULT_PALETTE
         </div>
         <div className="sensory-emblem" aria-hidden="true"><div className="emblem-ring ring-a"/><div className="emblem-ring ring-b"/><div className="emblem-ring ring-c"/><div className="emblem-core" style={{background: `radial-gradient(circle at 30% 25%, #fff8, transparent 55%), linear-gradient(135deg, ${palette[0]}, ${palette[1]}, ${palette[2]})`}}/><span>ACCORD<br/>EL</span></div>
       </section>
+      {choicesPanel}
       {snapshot && !hasContent && <section className="sensory-wait"><span className="studio-kicker">{finished ? 'FIN DE L’EXPLORATION' : 'LE PREMIER SOUFFLE'}</span><h2>{finished ? 'Aucune inspiration reçue pour le moment.' : 'Tout commence par une conversation.'}</h2><p>{finished ? 'Les résultats encore en cours pourront rejoindre cette composition.' : 'Les inspirations apparaîtront ici au fil de vos échanges.'}</p></section>}
       {snapshot && hasContent && <>
         {images.length > 0 && <section className="sensory-gallery" aria-labelledby="c-board"><div className="sensory-section-head"><div><div className="studio-kicker">01 / LES MATIÈRES DE VOTRE IMAGINAIRE</div><h2 id="c-board">Un monde d’inspirations.</h2></div><span className="sensory-count" aria-live="polite">{String(images.length).padStart(2, '0')} VISUELS</span></div><div className="client-board">{images.map(image => <ClientImage key={image.id} image={image} staticView={!onOpen} onOpen={onOpen ? () => onOpen(image) : undefined}/>)}</div></section>}
         {snapshot.keywords.length > 0 && <section className="sensory-values" aria-labelledby="c-values"><div className="studio-kicker">02 / VOS INTENTIONS</div><h2 id="c-values">Les mots qui restent.</h2><ul className="client-chips">{snapshot.keywords.map(keyword => <li key={keyword.text} className="client-chip"><span>{keyword.text}</span><OriginBadge origin={keyword.origin}/></li>)}</ul></section>}
         {snapshot.insights.length > 0 && <section className="sensory-ideas" aria-labelledby="c-ideas"><div className="studio-kicker">03 / LE FIL CRÉATIF</div><h2 id="c-ideas">Ce que nous avons entendu.</h2><ul className="client-ideas">{snapshot.insights.map((insight, i) => <li key={`${i}:${insight.text}`} className="client-idea"><OriginBadge origin={insight.origin}/><p>{insight.text}</p></li>)}</ul></section>}
       </>}
-      <footer className="client-legend"><span>Accordel — Imaginé ensemble, inspiré par vous.</span>{hasContent && <><span><OriginBadge origin="client"/> vos mots</span><span><OriginBadge origin="interpretation"/> notre lecture</span></>}</footer>
+      <footer className="client-legend"><span>Accordel — Imaginé ensemble, inspiré par vous.</span>{hasContent && <><span><OriginBadge origin="client"/> vos mots</span><span><OriginBadge origin="interpretation"/> notre lecture</span><span><OriginBadge origin="selection"/> choix interactifs</span></>}</footer>
     </div>
   </div>;
 }
 
-export function ClientView({ snapshot, logoSrc }: { snapshot: ShareSnapshot | null; logoSrc?: string }) {
+export function ClientView({ snapshot, logoSrc, choicesPanel }: { snapshot: ShareSnapshot | null; logoSrc?: string; choicesPanel?: ReactNode }) {
   const palette = usePalette(snapshot?.images.at(-1)?.src);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = snapshot?.images.find(image => image.id === selectedId);
   async function fullscreen() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { /* Fullscreen can be unavailable in some browsers. */ }
   }
-  return <><ClientComposition snapshot={snapshot} logoSrc={logoSrc} palette={palette} onOpen={image => setSelectedId(image.id)} onFullscreen={() => void fullscreen()}/>{selected && <ImageDetail key={selected.id} image={selected} onClose={() => setSelectedId(null)}/>}</>;
+  return <><ClientComposition snapshot={snapshot} logoSrc={logoSrc} palette={palette} choicesPanel={choicesPanel} onOpen={image => setSelectedId(image.id)} onFullscreen={() => void fullscreen()}/>{selected && <ImageDetail key={selected.id} image={selected} onClose={() => setSelectedId(null)}/>}</>;
 }
 
 function ImageDetail({ image, onClose }: { image: MoodboardImage; onClose: () => void }) {
