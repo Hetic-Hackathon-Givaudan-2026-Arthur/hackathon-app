@@ -74,6 +74,11 @@ class Orchestrator:
                 )
             )
         if not self._batch_policy.should_flush(batch):
+            logger.debug(
+                "batch.buffered session_id=%s segment_count=%d",
+                batch.session_id,
+                len(batch.segments),
+            )
             return
 
         logger.info(
@@ -92,6 +97,11 @@ class Orchestrator:
         )
 
         try:
+            logger.info(
+                "analysis.started session_id=%s segment_count=%d",
+                batch.session_id,
+                len(batch.segments),
+            )
             result = await self._analysis_model.analyze(batch)
             result.analysis_id = f"analysis_{uuid.uuid4().hex[:8]}"
             logger.info(

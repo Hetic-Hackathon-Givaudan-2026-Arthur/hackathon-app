@@ -1,7 +1,10 @@
 import asyncio
+import logging
 import os
 
 import boto3
+
+logger = logging.getLogger(__name__)
 
 
 class S3ObjectStore:
@@ -52,6 +55,12 @@ class S3ObjectStore:
             Body=data,
             ContentType=content_type,
         )
+        logger.debug(
+            "s3.object.put bucket=%s byte_count=%d content_type=%s",
+            bucket,
+            len(data),
+            content_type,
+        )
 
     async def get_bytes(self, bucket: str, key: str) -> bytes:
         """Retrieve bytes for an image or another stored object."""
@@ -65,7 +74,9 @@ class S3ObjectStore:
                 return response["Body"].read()
             finally:
                 response["Body"].close()
-        return await asyncio.to_thread(read_and_close)
+        data = await asyncio.to_thread(read_and_close)
+        logger.debug("s3.object.get bucket=%s byte_count=%d", bucket, len(data))
+        return data
 
     async def list_objects(self, bucket: str, prefix: str = "") -> list[dict]:
         """List objects available under a bucket prefix for catalog searches."""
@@ -78,4 +89,11 @@ class S3ObjectStore:
                 for item in page.get("Contents", [])
             ]
 
-        return await asyncio.to_thread(list_all)
+        objects = await asyncio.to_thread(list_all)
+        logger.info(
+            "s3.objects.listed bucket=%s prefix=%s object_count=%d",
+            bucket,
+            prefix,
+            len(objects),
+        )
+        return objects

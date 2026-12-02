@@ -33,14 +33,18 @@ class S3ImageCatalog:
 
     @classmethod
     def from_env(cls):
+        """Create the image catalog from storage, database, and model settings."""
         bucket, dsn = os.getenv("ASSETS_BUCKET"), os.getenv("DATABASE_URL")
         if not bucket or not dsn:
             raise RuntimeError("ASSETS_BUCKET and DATABASE_URL are required")
         endpoint = os.getenv("AWS_ENDPOINT_URL_S3") or os.getenv("WS_ENDPOINT_URL_S3", "")
         prefix = os.getenv("ASSETS_PREFIX", "")
+        encoder = SiglipEmbedder.from_env()
         return cls(S3ObjectStore.from_env(), bucket,
-                   PgVectorImageRepository(dsn, catalog_id(endpoint, bucket, prefix), bucket),
-                   SiglipEmbedder.from_env(), prefix,
+                   PgVectorImageRepository(
+                       dsn, catalog_id(endpoint, bucket, prefix), bucket, encoder.model_key
+                   ),
+                   encoder, prefix,
                    batch_size=int(os.getenv("CLIP_INDEX_BATCH_SIZE", "8")),
                    download_workers=int(os.getenv("CLIP_DOWNLOAD_WORKERS", "6")),
                    candidate_limit=int(os.getenv("ASSETS_SEARCH_CANDIDATES", "12")),

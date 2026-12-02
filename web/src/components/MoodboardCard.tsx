@@ -21,6 +21,7 @@ export function MoodboardCard({
     title: image.title,
     origin: image.origin,
     sources: image.sources,
+    confidence: image.confidence,
   };
 
   return (
@@ -44,7 +45,7 @@ export function MoodboardCard({
           );
         }}
       >
-        <OriginBadge origin={image.origin} compact />
+        <OriginBadge origin={image.origin} confidence={image.confidence} compact />
       </button>
       <button
         className="image-remove"

@@ -85,7 +85,11 @@ export class DataAiSocket {
             const event = decodeDataAiMessage(data, this.sessionId);
             if (!event) return;
             if (event.type === 'visual')
-              this.frames.announce(event.analysisId, event.images);
+              this.frames.announce(
+                event.analysisId,
+                event.images,
+                event.confidence,
+              );
             this.options.onEvent(event);
           }
         } catch (error) {

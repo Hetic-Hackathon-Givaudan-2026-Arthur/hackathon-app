@@ -5,6 +5,7 @@ import {
   analysisSocketUrl,
   VisualFrames,
 } from '../src/services/liveProtocol.ts';
+import { originLabel } from '../src/constants/origins.ts';
 import { DataAiSocket } from '../src/services/dataAiSocket.ts';
 import type { DataAiEvent } from '../src/services/liveProtocol.ts';
 import type { MoodboardImage } from '../src/types/moodboard.ts';
@@ -16,7 +17,11 @@ const textMessage = JSON.stringify({
   session_id: session,
   analysis: {
     analysis_id: analysisId,
-    text: { idea: 'Ambiance marine', details: ['Bleu', 'Lumière'] },
+    text: {
+      idea: 'Ambiance marine',
+      details: ['Bleu', 'Lumière'],
+      confidence: 'high',
+    },
   },
   queued_at: '2026-01-01T00:00:00Z',
   sent: false,
@@ -27,6 +32,7 @@ const visualMessage = JSON.stringify({
   session_id: session,
   analysis: {
     analysis_id: analysisId,
+    confidence: 'high',
     images: [
       { image_id: 'img_1', content_type: 'image/png', byte_length: 4 },
       { image_id: 'img_2', content_type: 'image/jpeg', byte_length: 4 },
@@ -64,13 +70,39 @@ assert.equal(decodeDataAiMessage('{"type":"suggestions"}', session), null);
 assert.deepEqual(decodeDataAiMessage(textMessage, session), {
   type: 'analysis',
   analysisId,
-  insight: { text: 'Ambiance marine', origin: 'interpretation', sources: [] },
+  confidence: 'high',
+  insight: {
+    text: 'Ambiance marine',
+    origin: 'interpretation',
+    sources: [],
+    confidence: 'high',
+  },
   keywords: ['Bleu', 'Lumière'].map((text) => ({
     text,
     origin: 'interpretation',
     sources: [],
+    confidence: 'high',
   })),
 });
+for (const level of ['medium', 'low'] as const) {
+  const message = JSON.stringify({
+    event: 'analysis_result',
+    session_id: session,
+    analysis: {
+      analysis_id: analysisId,
+      text: { idea: 'Sens ambigu', details: [], confidence: level },
+    },
+  });
+  const event = decodeDataAiMessage(message, session);
+  assert.equal(event?.type, 'analysis');
+  if (event?.type !== 'analysis') throw new Error('Analyse absente');
+  assert.equal(event.confidence, level);
+  assert.equal(
+    originLabel('interpretation', event.confidence),
+    'Interprétations incertaines',
+  );
+}
+assert.equal(originLabel('interpretation', 'high'), 'Certitudes');
 assert.deepEqual(
   decodeDataAiMessage(
     '{"event":"error","code":"invalid_segment","message":"invalid"}',
@@ -82,8 +114,10 @@ const visual = decodeDataAiMessage(visualMessage, session);
 assert.equal(visual?.type, 'visual');
 if (visual?.type !== 'visual') throw new Error('Descripteurs absents');
 const frames = new VisualFrames();
-frames.announce(analysisId, visual.images);
-assert.equal(frames.consume(bytes).src, 'data:image/png;base64,iVBORw==');
+frames.announce(analysisId, visual.images, visual.confidence);
+const firstImage = frames.consume(bytes);
+assert.equal(firstImage.src, 'data:image/png;base64,iVBORw==');
+assert.equal(firstImage.confidence, 'high');
 assert.equal(frames.consume(bytes).id, `${analysisId}:img_2`);
 assert.throws(() => frames.consume(bytes));
 frames.announce(analysisId, visual.images);
@@ -170,6 +204,7 @@ assert.equal(events.length, 2);
 assert.equal(images.length, 2);
 assert.deepEqual(states, ['connecting', 'connected']);
 assert.equal(errors.length, 0);
+assert.equal(images[0].confidence, 'high');
 socket.close();
 assert.equal(socket.sendTranscript('Six'), false);
 console.log(
