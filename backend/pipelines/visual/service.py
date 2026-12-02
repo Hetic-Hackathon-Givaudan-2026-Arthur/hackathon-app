@@ -79,13 +79,12 @@ class VisualPipelineService:
                 continue
             try:
                 image = await self._image_fetcher.fetch(request)
-                if not image.data:
+                if not image.data and not image.image_url:
                     raise ValueError("Empty image object")
             except Exception:
                 logger.exception("visual.image.fetch_failed image_id=%s", request.image_id)
                 continue
-            # Send each selected image immediately, using the existing JSON + binary protocol.
-            # The next image is downloaded only after the previous one has been delivered.
+            # Send lightweight image references immediately; legacy fetchers may still return bytes.
             await self._delivery.send_visual(
                 VisualResult(
                     task.analysis_id,

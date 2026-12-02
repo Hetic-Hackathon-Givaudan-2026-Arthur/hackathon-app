@@ -1,0 +1,479 @@
+/* Live canvas: a continuous surface rather than a stack of editorial cards.
+   Scoped to .client-live so the static HTML brief keeps its original layout. */
+.client-live {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.client-live-inner {
+  position: relative;
+  width: min(100%, 1760px);
+  height: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(12px, 2.2vh, 24px);
+  padding: clamp(12px, 2vh, 24px) clamp(18px, 3.2vw, 58px)
+    clamp(12px, 2vh, 26px);
+}
+.client-live-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #35483c2e;
+}
+.client-live-identity,
+.client-live-controls {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+.client-live-identity .brand {
+  flex-shrink: 0;
+}
+.client-live-header .brand-mark {
+  width: 34px;
+  height: 34px;
+}
+.client-live-header .brand-name {
+  font-size: 17px;
+}
+.client-live-company {
+  min-width: 0;
+  max-width: 24vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-left: 1px solid #35483c2e;
+  padding-left: 12px;
+  font-size: 12px;
+  color: var(--studio-muted);
+}
+.client-live-controls {
+  gap: clamp(8px, 1.2vw, 16px);
+  flex-shrink: 0;
+}
+.client-live-status {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--studio-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.client-live-status i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #89978b;
+}
+.client-live-status[data-active='true'] i {
+  background: #357657;
+  box-shadow: 0 0 0 3px #3576571a;
+}
+.client-live .client-microphone {
+  position: relative;
+  margin: 0;
+  gap: 0;
+}
+.client-live .client-mic-button,
+.client-live-fullscreen {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid #344d3e40;
+  background: #fff6;
+  color: #344d3e;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.client-live-fullscreen {
+  width: 34px;
+  padding: 0;
+}
+.client-live .client-mic-button.is-listening {
+  background: #344d3e;
+  color: #fff;
+  box-shadow: 0 0 0 3px #597b6220;
+}
+.client-live .client-mic-button:disabled {
+  opacity: 0.48;
+}
+.client-live .client-mic-button:not(:disabled):hover,
+.client-live-fullscreen:hover {
+  border-color: #344d3e;
+}
+.client-live .client-mic-button.is-listening:hover {
+  background: #285a46;
+}
+.client-mic-error {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 4;
+  width: max-content;
+  max-width: min(260px, 80vw);
+  background: #fffdf9;
+  color: #a43e32;
+  padding: 9px 12px;
+  border: 1px solid #a43e3233;
+  font-size: 11px;
+  border-radius: 6px;
+}
+.client-live-layout {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  gap: clamp(20px, 3vw, 52px);
+}
+.client-live-gallery,
+.client-live-words,
+.client-live-ideas {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.client-live-aside {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(10px, 1.8vh, 20px);
+  border-left: 1px solid #35483c29;
+  padding-left: clamp(18px, 2.5vw, 40px);
+}
+.client-live-orb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding-bottom: 4px;
+}
+.client-live .sensory-emblem {
+  width: min(100%, clamp(106px, 23vh, 210px));
+  flex: none;
+}
+.client-live .sensory-emblem > span {
+  font-size: 8px;
+  padding: 7px;
+  letter-spacing: 0.13em;
+}
+.client-live .emblem-aura {
+  filter: blur(18px);
+}
+.client-live .emblem-shadow {
+  filter: blur(10px);
+}
+.client-live .emblem-core {
+  box-shadow:
+    inset 6px 6px 18px #fff8,
+    inset -12px -14px 24px #13241f65,
+    0 10px 24px #344c3638;
+}
+.client-live .scent-swatches {
+  padding: 0 0 0 4px;
+}
+.client-live .scent-swatches span {
+  width: 18px;
+  height: 18px;
+  margin-left: -4px;
+  border-width: 1px;
+}
+.client-live-section-head {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 9px;
+}
+.client-live .client-live-section-head h1,
+.client-live .client-live-section-head h2 {
+  font: 400 clamp(19px, 2vw, 27px)/1.12 var(--studio-serif);
+  letter-spacing: -0.035em;
+  margin: 0;
+  color: var(--studio-ink);
+}
+.client-live .client-live-section-head h1 {
+  font-size: clamp(23px, 2.7vw, 35px);
+}
+.client-live-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--studio-muted);
+  white-space: nowrap;
+}
+.client-live-gallery-scroll,
+.client-live-text-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6b826655 transparent;
+  padding: 2px 6px 7px 2px;
+}
+.client-live-gallery-scroll:focus-visible,
+.client-live-text-scroll:focus-visible {
+  outline: 2px solid #658572;
+  outline-offset: -2px;
+}
+/* Most recent visual first. No page-level auto-scroll or scroll stealing. */
+.client-live .client-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr));
+  align-content: start;
+  align-items: start;
+  gap: clamp(8px, 1.15vw, 16px);
+}
+.client-live .client-board .client-image {
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 4/5;
+  border-radius: 5px !important;
+  box-shadow: 0 4px 12px #253b2917;
+}
+.client-live .client-image-badge {
+  top: 7px;
+  left: 7px;
+}
+.client-live .client-image-open {
+  padding: 7px;
+}
+.client-live .client-image-open span {
+  font-size: 13px;
+  padding: 3px 6px;
+}
+.client-live .client-image figcaption {
+  left: 9px;
+  bottom: 9px;
+  right: 9px;
+}
+.client-live .client-image figcaption strong {
+  font-size: 13px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.client-live .client-image figcaption > span {
+  font-size: 10px;
+}
+.client-live .origin-badge {
+  font-size: 9px;
+  padding: 3px 5px;
+}
+.client-live-empty {
+  min-height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--studio-muted);
+  padding: 20px 10px;
+}
+.client-live-empty-mark {
+  font: 400 38px/1 var(--studio-serif);
+  color: #6c8c75;
+  opacity: 0.65;
+}
+.client-live-empty p,
+.client-live-placeholder {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--studio-muted);
+}
+.client-live-words,
+.client-live-ideas {
+  border-top: 1px solid #35483c29;
+  padding-top: 10px;
+}
+.client-live .client-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 6px 12px;
+}
+.client-live .client-chip {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 0;
+  border-bottom: 1px solid #35483c20;
+  border-radius: 0;
+  padding: 3px 0 5px;
+  background: transparent;
+}
+.client-live .client-chip > span:first-child {
+  overflow-wrap: anywhere;
+}
+.client-live .client-ideas {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.client-live .client-idea {
+  display: flex;
+  gap: 4px;
+  padding: 7px 0 9px;
+  border: 0;
+  border-bottom: 1px solid #35483c24;
+  background: transparent;
+}
+.client-live .client-idea p {
+  font-size: 13px;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.share-manual-link {
+  width: min(100%, 520px);
+  margin: 4px auto;
+  padding: 7px 10px;
+  border: 1px solid #35483c40;
+  background: #fff;
+  color: #344d3e;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+@media (min-width: 1200px) {
+  .client-live .client-board {
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .client-live-inner {
+    padding: 10px 14px 12px;
+    gap: 10px;
+  }
+  .client-live-header {
+    flex-wrap: wrap;
+    padding-bottom: 9px;
+    gap: 7px;
+  }
+  .client-live-company {
+    max-width: 32vw;
+  }
+  .client-live-controls {
+    gap: 7px;
+  }
+  .client-live-status {
+    font-size: 10px;
+  }
+  .client-live .client-mic-button {
+    padding: 0 8px;
+  }
+  .client-live-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .client-live-aside {
+    border-left: 0;
+    padding: 0;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px 14px;
+  }
+  .client-live-orb {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: center;
+    border-top: 1px solid #35483c29;
+    padding: 3px 0;
+    gap: 8px;
+  }
+  .client-live .sensory-emblem {
+    width: min(80px, 12vh);
+  }
+  .client-live .sensory-emblem > span {
+    font-size: 5px;
+    padding: 4px;
+  }
+  .client-live .scent-swatches span {
+    width: 14px;
+    height: 14px;
+  }
+  .client-live .client-board {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 118px), 1fr));
+    gap: 8px;
+  }
+  .client-live .client-board .client-image {
+    aspect-ratio: 1;
+    max-width: 180px;
+  }
+  .client-live .client-live-section-head h1 {
+    font-size: 24px;
+  }
+  .client-live .client-live-section-head h2 {
+    font-size: 19px;
+  }
+  .client-live .client-chip,
+  .client-live .client-idea p {
+    font-size: 12px;
+  }
+  .client-live-words,
+  .client-live-ideas {
+    padding-top: 7px;
+  }
+}
+@media (max-width: 400px) {
+  .client-live-header .brand-name {
+    font-size: 15px;
+  }
+  .client-live-header .brand-mark {
+    width: 29px;
+    height: 29px;
+  }
+  .client-live-controls {
+    flex-wrap: wrap;
+  }
+  .client-live .client-mic-button span {
+    display: none;
+  }
+  .client-live .client-mic-button {
+    width: 32px;
+  }
+  .client-live-company {
+    max-width: 22vw;
+  }
+}
+/* A short landscape window must remain usable; allow normal scrolling only here. */
+@media (max-height: 430px) {
+  .client-live {
+    height: 550px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-live * {
+    scroll-behavior: auto !important;
+  }
+}
+
+.client-session-error {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  max-width: 90vw;
+  padding: 8px 14px;
+  border: 1px solid #c5a491;
+  border-radius: 6px;
+  background: #fff7ed;
+  color: #773c26;
+  font-size: 13px;
+}

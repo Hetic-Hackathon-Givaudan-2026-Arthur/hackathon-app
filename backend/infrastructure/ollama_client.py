@@ -22,10 +22,11 @@ class OllamaClient:
             "model": self._model,
             "stream": False,
             "messages": messages,
-            "options": {"temperature": 0.1},
+            "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "15m"),
+            "options": {"temperature": 0.1, "num_predict": max(64, int(os.getenv("OLLAMA_NUM_PREDICT", "384")))},
         }
         started = time.perf_counter()
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "30")), connect=5.0)) as client:
             try:
                 resp = await client.post(f"{self._base_url}/api/chat", json=payload)
                 resp.raise_for_status()

@@ -81,3 +81,14 @@ export function shareIdFromHash(hash: string) {
 export function shareUrl(shareId: string) {
   return window.location.href.split('#')[0] + CLIENT_HASH + shareId;
 }
+
+/** Only report success after the browser confirms a clipboard write. */
+export async function copyShareLink(url: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard?.writeText) return false;
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    return false;
+  }
+}

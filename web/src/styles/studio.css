@@ -696,3 +696,205 @@
     gap: 28px;
   }
 }
+
+/* The living orb: layered light, glass depth and tilted orbital planes. */
+.sensory-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 390px;
+}
+.sensory-emblem {
+  width: min(100%, 520px);
+  perspective: 900px;
+  isolation: isolate;
+}
+.emblem-aura,
+.emblem-shadow {
+  position: absolute;
+  pointer-events: none;
+}
+.emblem-aura {
+  inset: 5%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--orb-b) 0%, transparent 68%);
+  opacity: 0.46;
+  filter: blur(35px);
+}
+.emblem-shadow {
+  inset: 75% 21% 7%;
+  border-radius: 50%;
+  background: #23352a45;
+  filter: blur(22px);
+  transform: scaleY(0.42);
+}
+.emblem-core {
+  inset: 13%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--orb-b);
+  box-shadow:
+    inset 12px 12px 35px #fff8,
+    inset -24px -27px 48px #13241f65,
+    0 20px 52px #344c3638;
+  animation: orb-float 8s ease-in-out infinite alternate;
+}
+.emblem-colors {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 18% 24%, var(--orb-a) 0%, transparent 60%),
+    radial-gradient(ellipse at 84% 22%, var(--orb-c) 0%, transparent 59%),
+    radial-gradient(ellipse at 60% 83%, var(--orb-b) 0%, transparent 63%),
+    var(--orb-a);
+  filter: blur(10px);
+  animation: orb-color-flow 22s linear infinite;
+}
+.emblem-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse at 28% 20%,
+      #ffffffc4 0%,
+      #fff5 16%,
+      transparent 41%
+    ),
+    radial-gradient(
+      ellipse at 35% 33%,
+      transparent 42%,
+      #14282030 74%,
+      #14282076 100%
+    ),
+    radial-gradient(ellipse at 75% 80%, #ffffff50, transparent 32%);
+  box-shadow: inset 0 0 2px 2px #ffffff38;
+}
+.emblem-ring {
+  inset: 2%;
+  border-radius: 50%;
+  border: 1px solid #536e5a56;
+  animation: none;
+  transform: rotateZ(-28deg) rotateX(63deg);
+}
+.emblem-ring.ring-b {
+  inset: 0;
+  transform: rotateZ(52deg) rotateX(67deg);
+  border-color: #536e5a3a;
+}
+.emblem-ring.ring-c {
+  inset: 6%;
+  transform: rotateZ(104deg) rotateX(53deg);
+  border-color: #fff9;
+}
+.emblem-ring.ring-front {
+  inset: 0;
+  border-color: transparent transparent #fff9 #ffffff70;
+  transform: rotateZ(-28deg) rotateX(63deg);
+  filter: drop-shadow(0 1px 2px #52694b3a);
+}
+.sensory-emblem > span {
+  background: #ffffff38;
+  border: 1px solid #fff6;
+  backdrop-filter: blur(9px);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  padding: 18px;
+}
+@keyframes orb-float {
+  from {
+    transform: translateY(3px) scale(0.99);
+  }
+  to {
+    transform: translateY(-7px) scale(1.015);
+  }
+}
+@keyframes orb-color-flow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.client-microphone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 26px;
+}
+.client-mic-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border: 1px solid #3b5747;
+  border-radius: 999px;
+  background: #344d3e;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.client-mic-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.client-mic-button.is-listening {
+  background: #f9f8f2;
+  color: #344d3e;
+  box-shadow: 0 0 0 5px #597b6220;
+}
+.client-mic-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: #344d3e;
+}
+.sensory-hero .client-microphone p {
+  font-size: 12px;
+  margin: 3px 0 0;
+  line-height: 1.4;
+}
+@media (max-width: 640px) {
+  .sensory-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    gap: 20px;
+  }
+  .sensory-emblem {
+    width: min(90%, 340px);
+    justify-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emblem-colors,
+  .emblem-core {
+    animation: none !important;
+  }
+}
+.is-static .emblem-colors {
+  animation: none !important;
+}
+@property --orb-a {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b2c4ac;
+}
+@property --orb-b {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d4c1a8;
+}
+@property --orb-c {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #92a9ac;
+}
+.sensory-emblem {
+  transition:
+    --orb-a 1.4s ease,
+    --orb-b 1.4s ease,
+    --orb-c 1.4s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sensory-emblem {
+    transition: none;
+  }
+}

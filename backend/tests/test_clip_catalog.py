@@ -78,6 +78,12 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         results = await self.catalog.find_fresh(VisualQuery("id", "jasmin"), [], {"a.jpg"})
         self.assertEqual([r.image_id for r in results],["b.jpg"])
 
+    async def test_display_variants_never_indexed(self):
+        self.store.objects['__accordel_optimized/v1/test.webp'] = ('v1', b'display-only')
+        result = await self.catalog.refresh_once()
+        self.assertEqual(result['image_count'], 2)
+        self.assertNotIn('__accordel_optimized/v1/test.webp', self.store.downloaded)
+
     async def test_incremental_reuse_replace_and_delete(self):
         await self.catalog.refresh_once()
         self.store.downloaded.clear()

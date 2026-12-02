@@ -818,3 +818,49 @@
     transform: translateY(25px) scale(0.92);
   }
 }
+
+/* Fruit stage: preserve all the artwork, including the split and drop motion. */
+.rf-dialog .rf-stage {
+  --fs: clamp(132px, 18vw, 248px);
+  gap: clamp(14px, 3vw, 42px);
+  padding: clamp(44px, 6vh, 80px) clamp(18px, 4vw, 66px);
+  min-height: max(360px, calc(var(--fs) + 115px));
+  overflow: visible;
+}
+.rf-dialog .rf-fruit {
+  overflow: visible;
+}
+.rf-dialog .rf-fruit button {
+  overflow: visible;
+  gap: 12px;
+}
+.rf-dialog .rf-fruit-art {
+  width: calc(var(--fs) * var(--k, 1) * 1.06);
+  overflow: visible;
+}
+.rf-dialog .fruit-svg {
+  overflow: visible;
+}
+.rf-dialog .rf-fruit.is-split:not(.is-on) {
+  z-index: 3;
+}
+.rf-dialog .rf-fruit.is-on {
+  z-index: 4;
+}
+@media (max-width: 700px) {
+  .rf-dialog .rf-stage {
+    --fs: clamp(112px, 32vw, 180px);
+    gap: 22px;
+    padding: 38px 28px 48px;
+    min-height: 330px;
+  }
+}
+
+/* A network wait is separate from the artistic transition, and is reversible. */
+.rf-delivery {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  max-width: 32ch;
+  margin: 0.35rem 0 0;
+  color: inherit;
+}

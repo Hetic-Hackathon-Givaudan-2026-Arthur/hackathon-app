@@ -7,14 +7,14 @@ import refinementsCss from '../styles/refinements.css?inline';
 import baseCss from '../index.css?inline';
 import logoSrc from '../assets/logo-accordel.png?inline';
 import studioCss from '../styles/studio.css?inline';
-import { paletteFromImage } from '../features/experience/palette';
+import { paletteFromImages } from '../features/experience/palette';
 import type { Palette } from '../features/experience/palette';
 import { ClientComposition } from '../components/ClientView';
 import type { ShareSnapshot } from '../types/moodboard';
 import { saveTextFile } from './download';
 import type { SaveOutcome } from './download';
 
-/** La page envoyée au client, figée telle qu'elle s'affiche dans l'onglet de partage (après les retraits d'images du commercial). */
+/** La composition finale dans une mise en page HTML imprimable, après les retraits du commercial. */
 export function buildClientPageHtml(
   snapshot: ShareSnapshot,
   palette?: Palette,
@@ -56,16 +56,17 @@ export async function exportClientPage(
   snapshot: ShareSnapshot,
 ): Promise<{ fileName: string; outcome: SaveOutcome }> {
   const fileName = clientPageFileName(snapshot.company);
-  const latest = snapshot.images.at(-1);
-  const palette = latest ? await paletteFromImage(latest.src) : undefined;
+  const palette = await paletteFromImages(
+    snapshot.images.map((image) => image.src),
+  );
   const images = await Promise.all(
     snapshot.images.map(async (image) => {
-      if (!image.src.startsWith('/images/')) return image;
+      if (image.src.startsWith('data:')) return image;
       const response = await fetch(image.src);
-      if (!response.ok) throw new Error('Image locale indisponible');
+      if (!response.ok) throw new Error('Image indisponible pour l’export');
       const blob = await response.blob();
       if (!blob.type.startsWith('image/'))
-        throw new Error('Image locale invalide');
+        throw new Error('Image invalide pour l’export');
       const src = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));

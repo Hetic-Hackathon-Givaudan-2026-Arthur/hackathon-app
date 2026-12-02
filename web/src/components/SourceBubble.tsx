@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Confidence, Origin } from '../types/moodboard';
+import type { Origin } from '../types/moodboard';
 import { OriginBadge } from './OriginBadge';
 
 export interface SourceTarget {
@@ -8,7 +8,6 @@ export interface SourceTarget {
   title: string;
   origin: Origin;
   sources: string[];
-  confidence?: Confidence;
 }
 
 interface SourceBubbleProps {
@@ -67,19 +66,13 @@ export function SourceBubble({ target, anchor, onClose }: SourceBubbleProps) {
       }}
     >
       <div className="source-bubble-head">
-        <OriginBadge origin={target.origin} confidence={target.confidence} />
+        <OriginBadge origin={target.origin} />
         <strong>{target.title}</strong>
       </div>
       <p className="source-bubble-lead">
-        {target.origin === 'selection'
-          ? 'Sélection effectuée manuellement pendant le rendez-vous.'
-          : target.origin === 'client'
-            ? 'Le client l’a dit ainsi :'
-            : target.confidence === 'high'
-              ? 'Synthèse issue des propos du client :'
-              : target.confidence === 'medium' || target.confidence === 'low'
-                ? 'Interprétation incertaine issue des propos du client :'
-                : 'Déduit par l’outil à partir de ce que le client a dit :'}
+        {target.origin === 'selection' ? 'Sélection effectuée manuellement pendant le rendez-vous.' : target.origin === 'client'
+          ? 'Le client l’a dit ainsi :'
+          : 'Déduit par l’outil à partir de ce que le client a dit :'}
       </p>
       {target.sources.length === 0 && target.origin !== 'selection' && (
         <p className="source-bubble-empty">Aucune citation fournie par l’IA.</p>

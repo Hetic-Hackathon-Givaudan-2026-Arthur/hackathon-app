@@ -6,5 +6,5 @@ export function Atmosphere({ palette }: { palette: Palette }) {
   </div>;
 }
 export function PaletteSwatches({ palette }: { palette: Palette }) {
-  return <div className="scent-swatches" aria-label="Palette chromatique extraite du dernier visuel">{palette.map((color, i) => <span key={i} style={{ backgroundColor: color }} />)}</div>;
+  return <div className="scent-swatches" aria-label="Palette chromatique de l’ensemble des inspirations">{palette.map((color, i) => <span key={i} style={{ backgroundColor: color }} />)}</div>;
 }

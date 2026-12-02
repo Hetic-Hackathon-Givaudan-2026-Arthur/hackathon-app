@@ -27,14 +27,48 @@ export type ResolvedChoiceAction = {
   dismissed: boolean;
 };
 
-export type LiveShareMessage =
-  | { type: 'request' }
-  | { type: 'snapshot'; snapshot: ShareSnapshot }
-  | { type: 'ping' }
-  | { type: 'pong' }
-  | ChoiceAction;
+export type SpeechMessage =
+  | { type: 'speech-final'; id: string; text: string }
+  | {
+      type: 'speech-state';
+      listening: boolean;
+      supported: boolean;
+      interim: string;
+      error: string;
+    };
 
-/** Seul un choix explicitement ouvert par le commercial peut être accepté.
+/** Validate ephemeral microphone messages before forwarding to the IA. */
+export function resolveSpeechMessage(value: unknown): SpeechMessage | null {
+  if (!value || typeof value !== 'object') return null;
+  const data = value as Record<string, unknown>;
+  if (
+    data.type === 'speech-final' &&
+    typeof data.id === 'string' &&
+    data.id.length > 0 &&
+    data.id.length <= 100 &&
+    typeof data.text === 'string' &&
+    data.text.trim() &&
+    data.text.length <= 20000
+  )
+    return { type: 'speech-final', id: data.id, text: data.text.trim() };
+  if (
+    data.type === 'speech-state' &&
+    typeof data.listening === 'boolean' &&
+    typeof data.supported === 'boolean' &&
+    typeof data.interim === 'string' &&
+    typeof data.error === 'string'
+  )
+    return {
+      type: 'speech-state',
+      listening: data.listening,
+      supported: data.supported,
+      interim: data.interim.slice(0, 20000),
+      error: data.error.slice(0, 1000),
+    };
+  return null;
+}
+
+/** Seul un choix ouvert par l’atelier après détection d’un mot-clé peut être accepté.
  * Le nonce empêche une réponse ancienne de modifier une nouvelle scène.
  * Les URLs ne sont jamais acceptées depuis l'autre onglet.
  */
@@ -97,15 +131,4 @@ export function resolveChoiceAction(
       src: action.fallback ? entry.fallback : entry.src,
     },
   };
-}
-
-/** Dedicated same-origin channel: large data URLs do not have to fit in localStorage. */
-export function openLiveShare(shareId: string): BroadcastChannel | null {
-  try {
-    return typeof BroadcastChannel === 'undefined'
-      ? null
-      : new BroadcastChannel(`accordel:experience:${shareId}`);
-  } catch {
-    return null;
-  }
 }

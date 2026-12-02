@@ -2,6 +2,7 @@ import asyncio
 from collections import deque
 import logging
 import os
+from starlette.websockets import WebSocketDisconnect
 
 from application.orchestrator import Orchestrator
 from application.ports.result_delivery import ResultDelivery
@@ -93,7 +94,12 @@ class WebSocketManager:
         """Send a JSON event to a connected session when available."""
         websocket = self._connections.get(session_id)
         if websocket is not None:
-            await websocket.send_json(message)
+            try:
+                await websocket.send_json(message)
+            except (WebSocketDisconnect, OSError, RuntimeError):
+                self.unregister(session_id, websocket)
+                logger.info("websocket.delivery.skipped session_id=%s", session_id)
+                return
             logger.info(
                 "websocket.sent session_id=%s event=%s",
                 session_id,
@@ -104,7 +110,11 @@ class WebSocketManager:
         """Send binary data to a connected session when available."""
         websocket = self._connections.get(session_id)
         if websocket is not None:
-            await websocket.send_bytes(data)
+            try:
+                await websocket.send_bytes(data)
+            except (WebSocketDisconnect, OSError, RuntimeError):
+                self.unregister(session_id, websocket)
+                return
             logger.info(
                 "websocket.sent_bytes session_id=%s byte_count=%d",
                 session_id,

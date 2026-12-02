@@ -52,6 +52,7 @@ class OutboxDelivery(ResultDelivery):
                         "image_id": img.image_id,
                         "content_type": img.content_type,
                         "byte_length": img.byte_length,
+                        **({"image_url": img.image_url} if img.image_url else {}),
                     }
                     for img in result.images
                 ],
@@ -62,12 +63,14 @@ class OutboxDelivery(ResultDelivery):
         await self._store.save(control)
         await self._ws.send(result.session_id, control)
         for img in result.images:
-            await self._ws.send_bytes(result.session_id, img.data)
+            if not img.image_url:
+                await self._ws.send_bytes(result.session_id, img.data)
         await self._store.mark_sent(control)
         logger.info(
-            "delivery.visual.completed session_id=%s analysis_id=%s image_count=%d byte_count=%d",
+            "delivery.visual.completed session_id=%s analysis_id=%s image_count=%d byte_count=%d url_count=%d",
             result.session_id,
             result.analysis_id,
             len(result.images),
             sum(img.byte_length for img in result.images),
+            sum(bool(img.image_url) for img in result.images),
         )
