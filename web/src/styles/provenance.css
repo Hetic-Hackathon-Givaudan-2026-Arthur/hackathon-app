@@ -1,0 +1,140 @@
+/* Provenance — Accordel */
+.origin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0.1px;
+  border-radius: 999px;
+  padding: 4px 8px 4px 6px;
+  white-space: nowrap;
+}
+
+.origin-client {
+  color: #fff;
+  background: #215442;
+  border: 1px solid #215442;
+}
+
+.origin-interpretation {
+  color: #2f4f42;
+  background: #fff;
+  border: 1px dashed #5f8a77;
+}
+
+.keyword-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: 11px;
+  padding: 5px 6px 5px 10px;
+  cursor: pointer;
+}
+
+.keyword-chip:hover {
+  background: #fff;
+}
+
+.chip-text {
+  font-weight: 660;
+}
+
+.insight-trigger {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.insight-trigger .insight {
+  display: block;
+  margin: 8px 0 16px;
+}
+
+.insight-trigger:hover .insight {
+  color: #1f4d3d;
+}
+
+.origin-trigger {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px #1c2a2030;
+  cursor: pointer;
+}
+
+.image-card {
+  cursor: pointer;
+}
+
+.source-bubble {
+  position: fixed;
+  z-index: 2000;
+  width: min(300px, calc(100vw - 16px));
+  padding: 13px 14px 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: #253b33;
+  border: 1px solid #c9dcd1;
+  box-shadow: 0 14px 40px rgba(20, 40, 32, 0.28);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.source-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.source-bubble-head strong {
+  font-size: 13px;
+  letter-spacing: -0.2px;
+}
+
+.source-bubble-lead {
+  margin: 10px 0 6px;
+  font-size: 11px;
+  color: #5d776a;
+}
+
+.source-bubble-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.source-bubble-list li {
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #eef5f0;
+  border-left: 3px solid #5f8a77;
+  overflow-wrap: anywhere;
+}
+
+.origin-selection {
+  background: #e3eddf;
+  color: #285a46;
+  border-color: #c4d6c1;
+}

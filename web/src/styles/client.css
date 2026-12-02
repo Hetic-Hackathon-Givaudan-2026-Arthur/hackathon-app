@@ -1,0 +1,204 @@
+/* Client — Accordel */
+.client-page {
+  min-height: 100dvh;
+  color: #20352f;
+  background:
+    radial-gradient(ellipse at 13% 5%, #eef1ee 0, transparent 34%),
+    radial-gradient(ellipse at 92% 92%, #b8c9c1 0, transparent 38%),
+    linear-gradient(130deg, #d2dedb, #f2ece5 55%, #c4d6cf);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.client-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px max(16px, env(safe-area-inset-right, 0px)) 40px
+    max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.client-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.client-company {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4d6e60;
+  background: #ffffffa8;
+  border: 1px solid #fffd;
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.client-title {
+  margin: 0;
+  font-size: clamp(28px, 4.4vw, 44px);
+  font-weight: 680;
+  letter-spacing: -1.4px;
+  line-height: 1.1;
+  color: #253b33;
+  text-wrap: balance;
+}
+
+.client-h2 {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 780;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #5d7b6d;
+}
+
+.client-chips,
+.client-ideas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.client-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.client-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(16px, 2vw, 20px);
+  font-weight: 660;
+  color: #2b4a3e;
+  background: #ffffffb8;
+  border: 1px solid #fffd;
+  border-radius: 999px;
+  padding: 10px 12px 10px 18px;
+  box-shadow: 0 2px 10px #335c3b0f;
+}
+
+.client-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.client-idea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #ffffffb0;
+  border: 1px solid #fffd;
+  box-shadow: 0 4px 18px #3353430c;
+}
+
+.client-idea p {
+  margin: 0;
+  font-size: clamp(15px, 1.8vw, 18px);
+  line-height: 1.5;
+  color: #2b4a3e;
+}
+
+.client-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 220px));
+  justify-content: start;
+  gap: 14px;
+}
+
+.client-image {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4/3;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #b7c4b7;
+  box-shadow: 0 8px 22px #3852452b;
+  isolation: isolate;
+}
+
+.client-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.client-image-badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 2;
+  filter: drop-shadow(0 2px 6px #1c2a2033);
+}
+
+.client-image figcaption {
+  position: absolute;
+  left: 14px;
+  right: 10px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #fff;
+}
+
+.client-image figcaption span {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.client-image figcaption strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.client-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  font-size: 13px;
+  color: #52695d;
+  padding-top: 6px;
+}
+
+.client-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.client-ask {
+  margin-left: auto;
+  font-weight: 650;
+  color: #2d6b55;
+}
+
+.client-empty {
+  padding: 60px 0;
+  max-width: 520px;
+}
+
+.client-empty h1 {
+  font-size: 28px;
+  letter-spacing: -0.8px;
+  margin: 0 0 10px;
+}
+
+.client-empty p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #5d7b6d;
+  margin: 0;
+}

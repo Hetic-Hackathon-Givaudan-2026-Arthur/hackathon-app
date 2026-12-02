@@ -1,0 +1,385 @@
+/* Appointments — Accordel */
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #476658;
+  background: #ffffffb8;
+  border: 1px solid #ffffffd9;
+  border-radius: 999px;
+  padding: 7px 11px;
+}
+
+.back-button:hover {
+  background: #fff;
+}
+
+.client-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 24px 13px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  background: #ffffff40;
+}
+
+.client-strip-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.client-strip-main strong {
+  font-size: 14px;
+  letter-spacing: -0.3px;
+  color: #253b33;
+}
+
+.client-strip-main span {
+  font-size: 11px;
+  color: #7d9189;
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  color: #2d6b55;
+  font-size: 11px;
+  font-weight: 740;
+  text-decoration: underline;
+  padding: 4px;
+}
+
+.crm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crm-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: #ffffffa0;
+  border: 1px solid #ffffffd0;
+  border-radius: 12px;
+  padding: 9px 10px;
+}
+
+.crm-list button:hover {
+  background: #fff;
+  border-color: #b7d4c3;
+}
+
+.crm-avatar {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #295f51, #79a38c);
+  color: #f7f7ed;
+  font-weight: 760;
+  font-size: 13px;
+}
+
+.crm-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.crm-item-main strong {
+  font-size: 12.5px;
+  color: #253b33;
+}
+
+.crm-item-main span {
+  font-size: 10.5px;
+  color: #80958b;
+  overflow-wrap: anywhere;
+}
+
+.crm-empty {
+  margin: 6px 4px;
+  font-size: 11.5px;
+  color: #80958b;
+}
+
+.crm-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 2px 0 4px;
+}
+
+.crm-loading span {
+  height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ffffff80, #dfece4, #ffffff80);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite linear;
+}
+
+.crm-loading p {
+  margin: 2px 4px 0;
+  font-size: 10.5px;
+  color: #80958b;
+}
+
+.consent {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 13px;
+  border-radius: 14px;
+  border: 1px solid #d3e2d9;
+  background: #ffffff90;
+  cursor: pointer;
+}
+
+.consent input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.consent:has(input:focus-visible) {
+  outline: 3px solid #2b806f;
+  outline-offset: 2px;
+}
+
+.consent-box {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1.5px solid #9fbcae;
+  background: #fff;
+  color: transparent;
+  margin-top: 1px;
+}
+
+.consent.is-on {
+  border-color: #b7d4c3;
+  background: #e8f3ec;
+}
+
+.consent.is-on .consent-box {
+  background: #2d6b55;
+  border-color: #2d6b55;
+  color: #fff;
+}
+
+.consent > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.consent strong {
+  font-size: 12px;
+  color: #2b4a3e;
+}
+
+.consent > span:last-child > span {
+  font-size: 10.5px;
+  color: #80958b;
+  line-height: 1.5;
+}
+
+.action-button.full {
+  width: 100%;
+}
+
+.action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.footer-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 10.5px;
+  color: #8a9d94;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.sync-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a5b4ad;
+}
+
+.sync-dot.ready {
+  background: #56ad79;
+}
+
+.sync-dot.loading {
+  animation: dot-pulse 1.2s infinite;
+}
+
+.sync-dot.error {
+  background: #c9674f;
+}
+
+.section-heading .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: 0;
+}
+
+.link-button:disabled {
+  opacity: 0.4;
+  text-decoration: none;
+}
+
+.meeting-list {
+  margin-top: 12px;
+}
+
+.meeting-list button {
+  padding: 10px 11px;
+}
+
+.meeting-list button.is-selected {
+  background: #e8f3ec;
+  border-color: #7fb29a;
+  box-shadow: 0 0 0 2px #7fb29a40;
+}
+
+.meeting-time {
+  font-size: 11px;
+  font-weight: 760;
+  color: #2d6b55;
+  font-variant-numeric: tabular-nums;
+  min-width: 38px;
+}
+
+.meeting-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2d6b55;
+  color: #fff;
+  opacity: 0;
+}
+
+.meeting-list button.is-selected .meeting-check {
+  opacity: 1;
+}
+
+.crm-loading {
+  margin-top: 12px;
+}
+
+.fiche {
+  margin-top: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fiche-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.crm-avatar.big {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  font-size: 17px;
+}
+
+.fiche-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fiche-title strong {
+  font-size: 15px;
+  letter-spacing: -0.4px;
+  color: #253b33;
+}
+
+.fiche-title span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: #2d6b55;
+  font-weight: 700;
+}
+
+.fiche-grid {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.fiche-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 12px;
+}
+
+.fiche-row dt {
+  color: #80958b;
+  font-weight: 600;
+}
+
+.fiche-row dd {
+  margin: 0;
+  color: #253b33;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fiche-row dd.is-missing {
+  color: #a3b3ab;
+  font-weight: 500;
+  font-style: italic;
+}

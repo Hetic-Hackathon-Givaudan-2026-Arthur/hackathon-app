@@ -3,16 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hackathon</title>
+    <meta name="theme-color" content="#e7eee8" />
+    <meta
+      name="description"
+      content="Accordel, compagnon créatif pour les rendez-vous de fragrance."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Accordel · Creative companion</title>
   </head>
   <body>
-    <h1>Hackathon</h1>
-    <p id="health">Connexion à l'API…</p>
-    <form>
-      <input name="question" placeholder="Posez une question à l'IA" required />
-      <button>Envoyer</button>
-    </form>
-    <ul id="questions"></ul>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

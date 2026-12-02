@@ -10,8 +10,8 @@
     "dev": "concurrently -n api,web \"npm run dev -w api\" \"npm run dev -w web\"",
     "build": "npm run build --workspaces",
     "lint": "eslint .",
-    "format": "prettier --write . '!db/data'",
-    "format:check": "prettier --check . '!db/data'",
+    "format": "prettier --write",
+    "format:check": "prettier --check",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -26,6 +26,9 @@
     "concurrently": "^10.0.6",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.14.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",

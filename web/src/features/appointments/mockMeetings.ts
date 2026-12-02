@@ -1,0 +1,48 @@
+import type { CrmClient } from '../../types/client.ts';
+
+export const MOCK_MEETINGS: CrmClient[] = [
+  {
+    id: 'crm-001',
+    company: 'Atelier Verdelune',
+    contactName: 'Camille Roussel',
+    contactRole: 'Cheffe de produit',
+    region: 'Occitanie',
+    scale: 'regional',
+    sector: 'beaute',
+    meetingTime: '10:00',
+    subject: 'Premier brief pour une nouvelle gamme de soins',
+  },
+  {
+    id: 'crm-002',
+    company: 'Brume & Compagnie',
+    contactName: 'Malik Ferrand',
+    contactRole: 'Responsable marketing',
+    region: 'Bretagne',
+    scale: 'local',
+    sector: 'parfum',
+    meetingTime: '11:30',
+    subject: 'Refonte d’une bougie parfumée de la collection d’hiver',
+  },
+  {
+    id: 'crm-003',
+    company: 'Sève Infusions',
+    contactName: 'Inès Deltour',
+    contactRole: 'Cheffe de produit',
+    region: 'Auvergne-Rhône-Alpes',
+    scale: 'regional',
+    sector: 'gout',
+    meetingTime: '14:00',
+    subject: 'Nouvelle infusion glacée pour l’été',
+  },
+  {
+    id: 'crm-004',
+    company: 'Marée Douce',
+    contactName: 'Paul Garnier',
+    contactRole: 'Responsable marketing',
+    region: 'Normandie',
+    scale: 'local',
+    sector: 'gout',
+    meetingTime: '16:15',
+    subject: 'Gamme de biscuits salés, repositionnement',
+  },
+];
