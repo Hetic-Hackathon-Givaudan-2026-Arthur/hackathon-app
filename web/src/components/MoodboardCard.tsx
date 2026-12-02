@@ -21,7 +21,6 @@ export function MoodboardCard({
     title: image.title,
     origin: image.origin,
     sources: image.sources,
-    confidence: image.confidence,
   };
 
   return (
@@ -30,7 +29,7 @@ export function MoodboardCard({
       data-source-trigger
       onClick={(event) => onOpenSource(target, event.currentTarget)}
     >
-      <img src={image.src} alt={image.alt} loading="eager" draggable={false} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+      <img crossOrigin="anonymous" src={image.src} alt={image.alt} loading="eager" draggable={false} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
       <div className="image-shade" /><span className="scent-sweep" aria-hidden="true" />
       <button
         className="origin-trigger"
@@ -45,7 +44,7 @@ export function MoodboardCard({
           );
         }}
       >
-        <OriginBadge origin={image.origin} confidence={image.confidence} compact />
+        <OriginBadge origin={image.origin} compact />
       </button>
       <button
         className="image-remove"

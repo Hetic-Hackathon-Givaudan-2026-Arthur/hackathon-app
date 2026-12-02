@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import type { ChoiceDelivery } from '../../services/sessionSocket';
 import { imageBank } from '../../data/imageBank';
 import { searchOptions, type Category, type Choice, type Option } from '../../data/triggeredChoices';
 
@@ -19,7 +20,7 @@ function FruitArt({ option }: { option: Option }) {
   const kiwi = option.id === 'kiwi';
   const outline = lemon ? 'M15 50 Q14 39 22 38 Q30 12 50 13 Q75 14 81 39 Q88 42 86 50 Q85 58 79 61 Q72 87 50 87 Q26 86 20 61 Q13 58 15 50Z' : 'M11 53 C10 28 27 13 51 13 C76 13 90 32 89 56 C88 81 71 91 49 90 C25 90 12 77 11 53Z';
   return <span className="rf-fruit-art" aria-hidden="true">
-    <svg className="fruit-svg" viewBox="0 0 100 100" focusable="false">
+    <svg className="fruit-svg" viewBox="-12 -12 124 124" focusable="false">
       <defs>
         <radialGradient id={`${uid}-skin`} cx=".29" cy=".24" r=".77"><stop stopColor={light}/><stop offset=".62" stopColor={light}/><stop offset="1" stopColor={dark}/></radialGradient>
         <radialGradient id={`${uid}-flesh`} cx=".44" cy=".38" r=".65"><stop stopColor="#fff3d4"/><stop offset=".16" stopColor={flesh}/><stop offset="1" stopColor={flesh}/></radialGradient>
@@ -66,11 +67,10 @@ function FruitTile({option,index,selected,disabled,onSelect,onReady}: {option:Op
   useEffect(()=>{
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const a=window.setTimeout(()=>setLanded(true),reduced?0:560+index*125);
-    const b=window.setTimeout(()=>setSplit(true),reduced?0:680+index*125);
-    return ()=>{window.clearTimeout(a);window.clearTimeout(b);};
+    return ()=>window.clearTimeout(a);
   },[index]);
   return <div className={`rf-fruit ${landed?'has-landed':''} ${split?'is-split':''} ${selected?'is-on':''}`} style={{'--i':index,'--k':option.id==='mandarine'?.88:option.id==='pamplemousse'?1.08:1} as CSSProperties}>
-    <button type="button" disabled={disabled} aria-pressed={selected} onClick={onSelect}>
+    <button type="button" disabled={disabled} aria-pressed={selected} onClick={onSelect} onPointerEnter={()=>setSplit(true)} onPointerLeave={()=>setSplit(false)} onFocus={()=>setSplit(true)} onBlur={()=>setSplit(false)}>
       <FruitArt option={option}/><span className="rf-name">{option.label}</span>
     </button>
     <OptionPhoto option={option} className="rf-preload" onReady={onReady}/>
@@ -78,7 +78,7 @@ function FruitTile({option,index,selected,disabled,onSelect,onReady}: {option:Op
 }
 
 /** A single full-screen client decision. The live protocol is unchanged. */
-export function ChoiceScene({category,choice,onConfirm,onClose,onClear}: {category:Category;choice?:Choice;onConfirm:(value:Choice)=>void;onClose:()=>void;onClear:()=>void}) {
+export function ChoiceScene({category,choice,onConfirm,onClose,onClear,online=true,delivery}: {category:Category;choice?:Choice;onConfirm:(value:Choice)=>void;onClose:()=>void;onClear:()=>void;online?:boolean;delivery?:ChoiceDelivery|null}) {
   const dialogRef=useRef<HTMLDialogElement>(null);
   const confirmationRef=useRef<number|undefined>(undefined);
   const [query,setQuery]=useState(choice?.option.extra?choice.option.label:'');
@@ -86,6 +86,8 @@ export function ChoiceScene({category,choice,onConfirm,onClose,onClear}: {catego
   const [assets,setAssets]=useState<Record<string,Choice>>({});
   const [hoverId,setHoverId]=useState<string|null>(null);
   const [committing,setCommitting]=useState(false);
+  const pending=delivery?.state==='pending';
+  const busy=committing||pending;
   const options=searchOptions(category,query);
   const selected=selectedId ? assets[selectedId] : undefined;
   const fruits=category.shape==='token';
@@ -99,24 +101,27 @@ export function ChoiceScene({category,choice,onConfirm,onClose,onClear}: {catego
     return ()=>{if(dialog?.open)dialog.close();document.body.style.overflow=overflow;window.clearTimeout(confirmationRef.current);};
   },[]);
   function ready(value:Choice){setAssets(previous=>previous[value.option.id]?.src===value.src?previous:{...previous,[value.option.id]:value});}
-  function select(id:string){if(!committing)setSelectedId(id);}
+  function select(id:string){if(!busy)setSelectedId(id);}
   function confirm(){
-    if(!selected||committing)return;
+    if(!selected||busy||!online)return;
     setCommitting(true);
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    confirmationRef.current=window.setTimeout(()=>onConfirm(selected),reduced?0:fruits?620:1750);
+    confirmationRef.current=window.setTimeout(()=>{
+      setCommitting(false);
+      onConfirm(selected);
+    },reduced?0:fruits?620:1750);
   }
   return <dialog ref={dialogRef} className={`rf-dialog rf-scene ${fruits?'rf-fruits':'rf-places'} ${committing?(fruits?'is-leaving':'is-entering'):''}`} aria-labelledby={titleId}
-    onCancel={event=>{event.preventDefault();if(!committing)onClose();}}>
+    onCancel={event=>{event.preventDefault();if(!busy&&online)onClose();}}>
     {!fruits&&<div className="rf-place-backdrop" aria-hidden="true">{backdrop&&<img key={backdrop.src} className="is-on" src={backdrop.src} alt=""/>}</div>}
-    <header className="rf-head"><p className="rf-eyebrow">À préciser ensemble · {category.title}</p><h2 id={titleId}><span className="rv-line"><span>{category.prompt}</span></span></h2><p className="rf-hint">{fruits?'Un fruit, une sensation. Lequel vous parle ?':'Explorez les ambiances, puis choisissez celle qui vous parle.'}</p><button autoFocus type="button" className="rf-close" disabled={committing} onClick={onClose} aria-label="Fermer et choisir plus tard">×</button></header>
+    <header className="rf-head"><p className="rf-eyebrow">À préciser ensemble · {category.title}</p><h2 id={titleId}><span className="rv-line"><span>{category.prompt}</span></span></h2><p className="rf-hint">{fruits?'Un fruit, une sensation. Lequel vous parle ?':'Explorez les ambiances, puis choisissez celle qui vous parle.'}</p><button autoFocus type="button" className="rf-close" disabled={busy||!online} onClick={onClose} aria-label="Fermer et choisir plus tard">×</button></header>
     <div className={fruits?'rf-stage':'rf-places-row'}>
-      {options.map((option,index)=>fruits?<FruitTile key={option.id} option={option} index={index} selected={selectedId===option.id} disabled={committing} onSelect={()=>select(option.id)} onReady={ready}/>:<button key={option.id} type="button" className={`rf-place ${selectedId===option.id?'is-on':''}`} style={{'--i':index} as CSSProperties} aria-pressed={selectedId===option.id} disabled={committing} onClick={()=>select(option.id)} onPointerEnter={()=>setHoverId(option.id)} onPointerLeave={()=>setHoverId(null)} onFocus={()=>setHoverId(option.id)} onBlur={()=>setHoverId(null)}>
+      {options.map((option,index)=>fruits?<FruitTile key={option.id} option={option} index={index} selected={selectedId===option.id} disabled={busy} onSelect={()=>select(option.id)} onReady={ready}/>:<button key={option.id} type="button" className={`rf-place ${selectedId===option.id?'is-on':''}`} style={{'--i':index} as CSSProperties} aria-pressed={selectedId===option.id} disabled={busy} onClick={()=>select(option.id)} onPointerEnter={()=>setHoverId(option.id)} onPointerLeave={()=>setHoverId(null)} onFocus={()=>setHoverId(option.id)} onBlur={()=>setHoverId(null)}>
         <span className="rf-place-frame"><OptionPhoto option={option} onReady={ready}/></span><span className="rf-place-name"><span>{String(index+1).padStart(2,'0')}</span>{option.label}</span>{assets[option.id]?.fallback&&<small className="rf-provisional">Illustration provisoire</small>}
       </button>)}
       {!options.length&&<p className="rf-no-result">Aucun visuel préparé pour cette recherche. Vous pouvez continuer l’atelier.</p>}
     </div>
-    <footer className="rf-foot"><form className="rf-other" onSubmit={event=>{event.preventDefault();if(options.length===1)select(options[0].id);}}><label htmlFor={`${titleId}-search`}>Autre idée</label><input id={`${titleId}-search`} type="search" value={query} disabled={committing} placeholder={fruits?'Ex. kiwi':category.id==='sud'?'Ex. un port':'Ex. soyeuse, brume'} onChange={event=>{setQuery(event.target.value);setSelectedId(null);}}/><button type="submit" disabled={committing||options.length!==1}>Choisir</button></form><div className="rf-actions">{choice&&<button type="button" className="rf-clear" disabled={committing} onClick={onClear}>Retirer le choix</button>}<button type="button" className="rf-confirm" disabled={!selected||committing} onClick={confirm}>{committing?'Votre sélection rejoint le moodboard…':selected?`Valider · ${selected.option.label}`:'Choisissez un visuel'}</button>{selected?.fallback&&<small className="rf-provisional">Le moodboard utilisera une illustration provisoire.</small>}</div></footer>
+    <footer className="rf-foot"><form className="rf-other" onSubmit={event=>{event.preventDefault();if(options.length===1)select(options[0].id);}}><label htmlFor={`${titleId}-search`}>Autre idée</label><input id={`${titleId}-search`} type="search" value={query} disabled={busy} placeholder={fruits?'Ex. kiwi':category.id==='sud'?'Ex. un port':'Ex. soyeuse, brume'} onChange={event=>{setQuery(event.target.value);setSelectedId(null);}}/><button type="submit" disabled={busy||options.length!==1}>Choisir</button></form><div className="rf-actions">{choice&&<button type="button" className="rf-clear" disabled={busy||!online} onClick={onClear}>Retirer le choix</button>}<button type="button" className="rf-confirm" disabled={!selected||busy||!online} onClick={confirm}>{busy?'Votre sélection rejoint le moodboard…':selected?`Valider · ${selected.option.label}`:'Choisissez un visuel'}</button>{(!online||pending||delivery?.state==='failed')&&<p className="rf-delivery" role="status">{delivery?.state==='failed'?delivery.message:!online?'Connexion interrompue. Votre choix est conservé pendant la reconnexion.':'Synchronisation du moodboard…'}</p>}{selected?.fallback&&<small className="rf-provisional">Le moodboard utilisera une illustration provisoire.</small>}</div></footer>
     {committing&&!fruits&&selected&&<div className="rf-enter" aria-hidden="true"><img src={selected.src} alt=""/><div className="rf-enter-title"><span className="rv-line"><span>{selected.option.label}</span></span></div></div>}
   </dialog>;
 }

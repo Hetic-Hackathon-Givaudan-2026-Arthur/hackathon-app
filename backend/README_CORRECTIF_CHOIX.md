@@ -1,0 +1,9 @@
+# Correctif — relais des choix client directs
+
+Installer avec `accordel_web_choix_direct.zip`. Conserver `.env` ; aucun secret inclus. Aucun changement de Neon, du bucket, de l'indexation, de l'optimisation WebP, d'Ollama ou de `/ws/analyse`. Aucune nouvelle dépendance.
+
+Le frontend crée les demandes au format `nonce:categoryId`, par exemple `0123456789abcdef0123456789abcdef:fruit`. Le validateur précédent n'acceptait que 32 caractères hexadécimaux et rejetait silencieusement ces demandes. Le nouveau validateur accepte ce format pour `fruit`, `sud`, `peau`, en vérifiant que le suffixe correspond à `categoryId`. Les nonces historiques sans suffixe restent compatibles ; les IDs de salle/client et le jeton commercial ne changent pas.
+
+Le relais valide les actions par rapport à la demande active dans le snapshot autoritaire. Le navigateur commercial applique automatiquement le choix et publie le moodboard actualisé. Aucune validation humaine du commercial. Les clients annonçant `choiceReceipts:true` reçoivent `forwarded`, `waiting`, `closed` ou `rejected`. Le dernier cas est désormais journalisé (`atelier.choice.rejected reason=invalid_action`) et renvoyé explicitement. Les choix valides sont journalisés `atelier.choice.forwarded` ; les répétitions sont dédoublonnées côté commercial. `lastDecision` dans le snapshot confirme techniquement l'application. Les URL arbitraires proposées par les clients ne sont pas relayées.
+
+Tests : `LLM1_MODEL=qwen2.5:1.5b LLM2_MODEL=qwen2.5:1.5b python -m unittest discover -s tests` (29 tests réussis). Tests de validité des trois suffixes, des nonces anciens, des suffixes incohérents, des rejets explicites et du relais du vrai format. Le test réseau frontend a été réalisé sur un serveur ASGI de test. L'atelier reste en mémoire d'un seul processus/replica. Pas de déploiement Azure ni de test du tunnel réel réalisés ici.

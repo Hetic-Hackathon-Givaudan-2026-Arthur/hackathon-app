@@ -13,12 +13,6 @@
   white-space: nowrap;
 }
 
-.origin-compact {
-  gap: 3px;
-  font-size: 9px;
-  padding: 4px 5px;
-}
-
 .origin-client {
   color: #fff;
   background: #215442;

@@ -1,65 +1,58 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ClientMicrophone } from '../features/live/ClientMicrophone';
 import { ClientView } from '../components/ClientView';
 import { TriggeredChoices } from '../features/live/TriggeredChoices';
-import { isShareKey, readSnapshot } from '../services/share';
-import { openLiveShare } from '../services/liveShare';
-import type { ChoiceAction, LiveShareMessage } from '../services/liveShare';
+import { SessionSocket, type ChoiceDelivery } from '../services/sessionSocket';
+import type { ChoiceAction, SpeechMessage } from '../services/liveShare';
 import type { ShareSnapshot } from '../types/moodboard';
 
-/** Interactive view on the same origin/browser profile. Storage is a read-only refresh cache. */
+/** Join the commercial's network session from any browser/device with the link. */
 export function ClientRoute({ shareId }: { shareId: string }) {
-  const [snapshot, setSnapshot] = useState(() => readSnapshot(shareId));
-  const [connected, setConnected] = useState(false);
-  const channelRef = useRef<BroadcastChannel | null>(null);
+  const [snapshot, setSnapshot] = useState<ShareSnapshot | null>(null);
+  const [ready, setReady] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const [hostOnline, setHostOnline] = useState(false);
+  const [error, setError] = useState('');
+  const [delivery, setDelivery] = useState<ChoiceDelivery | null>(null);
+  const channelRef = useRef<SessionSocket | null>(null);
   useEffect(() => {
-    let lastSeen = 0;
-    let hasLiveSnapshot = false;
-    const receive = (next: ShareSnapshot | null) => {
-      if (next) setSnapshot(previous => !previous || next.updatedAt >= previous.updatedAt ? next : previous);
-    };
-    const onStorage = (event: StorageEvent) => { if (isShareKey(event.key)) receive(readSnapshot(shareId)); };
-    window.addEventListener('storage', onStorage);
-    const channel = openLiveShare(shareId);
+    const channel = new SessionSocket({
+      roomId: shareId,
+      onState: state => {
+        setReady(state === 'ready');
+        if (state !== 'ready') { setHostOnline(false); setFresh(false); }
+        else setError('');
+      },
+      onSnapshot: value => { setSnapshot(value); setFresh(true); },
+      onMessage: message => {
+        if (message.type === 'presence' && typeof message.hostOnline === 'boolean')
+          setHostOnline(message.hostOnline);
+      },
+      onError: setError,
+      onChoiceDelivery: setDelivery,
+    });
     channelRef.current = channel;
-    if (channel) {
-      channel.onmessage = (event: MessageEvent<LiveShareMessage>) => {
-        if (event.data?.type === 'snapshot') {
-          receive(event.data.snapshot);
-          hasLiveSnapshot = true;
-          lastSeen = Date.now();
-          setConnected(true);
-        } else if (event.data?.type === 'pong' && hasLiveSnapshot) {
-          lastSeen = Date.now();
-          setConnected(true);
-        }
-      };
-      channel.postMessage({ type: 'request' });
-    }
-    const timer = window.setInterval(() => {
-      if (!channel) return;
-      if (!hasLiveSnapshot || Date.now() - lastSeen > 12000) {
-        hasLiveSnapshot = false;
-        setConnected(false);
-        channel.postMessage({type: 'request'});
-      } else channel.postMessage({type: 'ping'});
-    }, 3000);
-    receive(readSnapshot(shareId));
-    return () => { window.clearInterval(timer); window.removeEventListener('storage', onStorage); channel?.close(); channelRef.current = null; };
+    channel.connect();
+    return () => { channel.close(); channelRef.current = null; };
   }, [shareId]);
 
-  function send(action: ChoiceAction) {
+  const connected = ready && fresh && hostOnline && snapshot !== null;
+  const send = useCallback((action: ChoiceAction | SpeechMessage) => {
     if (!connected || !channelRef.current) return;
-    try { channelRef.current.postMessage(action); }
-    catch { setConnected(false); }
-  }
+    if (!channelRef.current.send(action)) setError('Connexion interrompue : réessayez après reconnexion.');
+  }, [connected]);
+  // The animation's delayed callback may run during a reconnect. Never capture
+  // the old connected flag here; the socket queues the request until it is ready.
+  const sendChoice = useCallback((action: ChoiceAction) => {
+    if (!channelRef.current?.send(action)) {
+      setDelivery({requestId: action.requestId, state: 'failed', message: 'Envoi indisponible. Réessayez.'});
+      return false;
+    }
+    return true;
+  }, []);
   const interaction = snapshot?.interaction;
   const finished = snapshot?.status === 'finished';
   const canChoose = connected && (snapshot?.status === 'running' || snapshot?.status === 'paused');
-  const choicesPanel = interaction?.ids.length && !finished ? <section className="client-decisions" aria-label="Vos choix créatifs">
-    <div className="studio-kicker">À vous de choisir</div>
-    <h2>Affinons votre univers.</h2>
-    <p className="client-decision-caption" role="status">{canChoose ? 'Votre commercial ouvre les moments de choix. Vos sélections rejoignent la composition en direct.' : 'Connexion à l’atelier en attente. Gardez l’onglet commercial ouvert dans ce même navigateur.'}</p>
-    <TriggeredChoices ids={interaction.ids} choices={interaction.choices} request={interaction.request} finished={!canChoose} onSelect={(request, choice) => send({type: 'choice', ...request, optionId: choice.option.id, fallback: choice.fallback})} onClear={request => send({type: 'choice', ...request, optionId: null})} onDismiss={request => send({type: 'choice-dismiss', ...request})}/>
-  </section> : undefined;
-  return <ClientView snapshot={snapshot} choicesPanel={choicesPanel || undefined} />;
+  const choicesPanel = interaction?.request && !finished ? <TriggeredChoices ids={interaction.ids} choices={interaction.choices} request={interaction.request} finished={false} online={canChoose} delivery={delivery?.requestId === interaction.request.requestId ? delivery : null} showConfirmed={false} onSelect={(request, choice) => sendChoice({type: 'choice', ...request, optionId: choice.option.id, fallback: choice.fallback})} onClear={request => sendChoice({type: 'choice', ...request, optionId: null})} onDismiss={request => sendChoice({type: 'choice-dismiss', ...request})}/> : undefined;
+  return <><ClientView snapshot={snapshot} connected={connected} choicesPanel={choicesPanel} microphone={!finished ? <ClientMicrophone connected={connected} enabled={connected && snapshot?.status === 'running'} send={send}/> : undefined} />{error && <div role="alert" className="client-session-error">{error}</div>}</>;
 }

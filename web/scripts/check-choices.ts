@@ -58,54 +58,34 @@ console.log(
 );
 
 const { routeSegment } = await import('../src/data/choiceRouting.ts');
-assert.deepEqual(routeSegment('AGRUMES !'), {
-  categories: ['fruit'],
-  backendText: '',
-  filtered: true,
-});
-assert.equal(routeSegment('Je voudrais des agrumes.').backendText, '');
-assert.equal(routeSegment('Citron, orange et mandarine.').backendText, '');
-assert.equal(routeSegment('Je préfère une mousse crémeuse.').backendText, '');
-assert.equal(
-  routeSegment('Un gel douche en bâtonnet.').backendText,
-  'Un gel douche en bâtonnet.',
-);
-assert.equal(
-  routeSegment('Un support peaufiné.').backendText,
-  'Un support peaufiné.',
-);
-const mixed = routeSegment('Je veux des AGRUMES et une fraîcheur acidulée.');
-assert.deepEqual(mixed.categories, ['fruit']);
-assert.equal(mixed.backendText, 'Je veux une fraîcheur acidulée.');
-assert.ok(!/agrume/i.test(mixed.backendText));
-assert.equal(routeSegment('Je choisis le marché provençal.').backendText, '');
-assert.equal(
-  routeSegment('Provence, citron, texture, pamplemousse.').backendText,
-  '',
-);
-assert.ok(
-  routeSegment(
-    'Sensation sur la peau, lancement au printemps.',
-  ).backendText.includes('lancement au printemps'),
-);
-assert.equal(
-  routeSegment('Je veux une fraîcheur acidulée qui évoque les agrumes.')
-    .backendText,
-  'Je veux une fraîcheur acidulée.',
-);
-assert.equal(
-  routeSegment('Je ne veux pas de sucre ni de citron.').backendText,
-  'Je ne veux pas de sucre.',
-);
-assert.equal(
-  routeSegment('Pas de citron, mais une ambiance boisée.').backendText,
-  'une ambiance boisée.',
-);
 const { encodeSegment } = await import('../src/services/liveProtocol.ts');
-assert.equal(
-  JSON.parse(encodeSegment('session', 'segment', mixed.backendText)).text,
-  'Je veux une fraîcheur acidulée.',
-);
+assert.deepEqual(routeSegment('  AGRUMES !  '), {
+  categories: ['fruit'],
+  backendText: 'AGRUMES !',
+});
+for (const text of [
+  'Je voudrais des agrumes.',
+  'Citron, orange et mandarine.',
+  'Je ne veux pas de sucre ni de citron.',
+  'Une mousse légère sur la peau.',
+  'Un accord boisé.',
+]) {
+  const routed = routeSegment(text);
+  assert.equal(routed.backendText, text);
+  assert.equal(
+    JSON.parse(encodeSegment('session', 'segment', routed.backendText)).text,
+    text,
+  );
+}
+assert.equal(routeSegment('   ').backendText, '');
 console.log(
-  'OK : filtrage avant WebSocket, mots entiers, options locales, segments vides ignorés, contexte non réservé conservé.',
+  'OK : les déclencheurs sont détectés localement et le texte final intégral reste compatible avec le WebSocket.',
 );
+
+for (const id of ['calanques', 'village-pierre', 'oliveraie', 'marche']) {
+  assert.equal(imageBank[id].src, `/images/bank/${id}.avif`);
+  assert.ok(existsSync(`public${imageBank[id].src}`));
+  assert.ok(existsSync(`public${imageBank[id].fallback}`));
+}
+assert.equal(imageBank.port.fallback, '/images/fallback/port.jpg');
+console.log('OK : les quatre photographies AVIF du Sud et le port JPG.');

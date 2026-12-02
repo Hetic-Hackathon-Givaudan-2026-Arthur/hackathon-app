@@ -64,6 +64,10 @@ class S3ObjectStore:
 
     async def get_bytes(self, bucket: str, key: str) -> bytes:
         """Retrieve bytes for an image or another stored object."""
+        data, _ = await self.get_bytes_with_etag(bucket, key)
+        return data
+
+    async def get_bytes_with_etag(self, bucket: str, key: str) -> tuple[bytes, str]:
         response = await asyncio.to_thread(
             self._client.get_object,
             Bucket=bucket,
@@ -76,7 +80,7 @@ class S3ObjectStore:
                 response["Body"].close()
         data = await asyncio.to_thread(read_and_close)
         logger.debug("s3.object.get bucket=%s byte_count=%d", bucket, len(data))
-        return data
+        return data, response.get("ETag", "")
 
     async def list_objects(self, bucket: str, prefix: str = "") -> list[dict]:
         """List objects available under a bucket prefix for catalog searches."""

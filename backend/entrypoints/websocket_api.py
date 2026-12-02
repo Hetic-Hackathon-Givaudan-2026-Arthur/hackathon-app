@@ -14,6 +14,8 @@ from composition.dependencies import (
     build_local_visual_pipeline,
 )
 from pipelines.visual.service import VisualPipelineService
+from entrypoints.session_share import SessionHub, router as session_router
+from entrypoints.image_assets import router as image_router
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -92,8 +94,14 @@ async def websocket_endpoint(
                 payload.session_id,
                 payload.segment_id,
             )
-            await orchestrator.handle(command)
-    except WebSocketDisconnect:
+            try:
+                await orchestrator.handle(command)
+            except (WebSocketDisconnect, OSError):
+                break
+            except Exception:
+                logger.exception("analysis.segment.failed")
+                await websocket_manager.send(payload.session_id, _invalid_segment_message("analysis_failed", "Analyse momentanément indisponible."))
+    except (WebSocketDisconnect, OSError):
         pass
     finally:
         for session_id in registered_sessions:
@@ -172,6 +180,9 @@ def create_app(start_visual_worker: bool = True) -> FastAPI:
         result_delivery=delivery,
     )
     application.include_router(router)
+    application.state.session_hub = SessionHub()
+    application.include_router(session_router)
+    application.include_router(image_router)
     return application
 
 

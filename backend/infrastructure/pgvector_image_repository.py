@@ -78,9 +78,9 @@ class PgVectorImageRepository:
         """Search nearest image vectors without logging vector contents."""
         vector = vector_literal(embedding)
         with self._connect() as conn:
-            rows = conn.execute("""SELECT object_key, content_type, 1 - (embedding <=> %s::vector) AS similarity
+            rows = conn.execute("""SELECT object_key, content_type, 1 - (embedding <=> %s::vector) AS similarity, etag
                 FROM public.accordel_image_vectors WHERE catalog_id=%s AND model_id=%s
-                AND NOT (object_key=ANY(%s::text[]))
+                AND NOT (object_key=ANY(%s::text[])) AND left(object_key, 21) <> '__accordel_optimized/'
                 ORDER BY embedding <=> %s::vector, object_key LIMIT %s""",
                 (vector, self.catalog_id, self._model_key, sorted(exclude), vector, limit)).fetchall()
         logger.debug("pgvector.search.completed result_count=%d", len(rows))

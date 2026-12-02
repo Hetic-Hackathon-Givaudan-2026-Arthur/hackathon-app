@@ -6,13 +6,12 @@ import type { SourceTarget } from '../../components/SourceBubble';
 import type { Keyword, MoodboardImage, MeetingStatus } from '../../types/moodboard';
 
 type OpenSource = (target: SourceTarget, anchor: HTMLElement) => void;
-/** Présente les mots-clés et les images avec leur niveau de confiance. */
 export function CreativeResults({ keywords, images, status, onRemove, onOpenSource }: { keywords: Keyword[]; images: MoodboardImage[]; status: MeetingStatus; onRemove: (id: string) => void; onOpenSource: OpenSource }) {
   return <StudioBoard images={images} status={status}>
     <section className="keywords-section" aria-label="Intentions créatives détectées">
       <div className="section-heading"><span>UNIVERS DÉTECTÉ</span></div>
       <div className="keywords">
-        {keywords.length ? keywords.map(keyword => <button key={keyword.text} type="button" className="keyword-chip" data-source-trigger onClick={event => onOpenSource({ id: `kw:${keyword.text}`, title: keyword.text, origin: keyword.origin, sources: keyword.sources, confidence: keyword.confidence }, event.currentTarget)}><span className="chip-text">{keyword.text}</span><OriginBadge origin={keyword.origin} confidence={keyword.confidence} /></button>) : <span className="keywords-placeholder">Les premières intentions se dessineront ici.</span>}
+        {keywords.length ? keywords.map(keyword => <button key={keyword.text} type="button" className="keyword-chip" data-source-trigger onClick={event => onOpenSource({ id: `kw:${keyword.text}`, title: keyword.text, origin: keyword.origin, sources: keyword.sources }, event.currentTarget)}><span className="chip-text">{keyword.text}</span><OriginBadge origin={keyword.origin} /></button>) : <span className="keywords-placeholder">Les premières intentions se dessineront ici.</span>}
       </div>
     </section>
     <section className="moodboard-section" aria-label="Images du moodboard">

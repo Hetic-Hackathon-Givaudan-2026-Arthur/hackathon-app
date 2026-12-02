@@ -46,6 +46,7 @@ class ImageRef:
     content_type: str
     byte_length: int
     data: bytes = field(default_factory=bytes)
+    image_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,7 @@ class ImageRequest:
     image_id: str
     source_url: str
     content_type: str
+    etag: str = ""
 
 
 @dataclass

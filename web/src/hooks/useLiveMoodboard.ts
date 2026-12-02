@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CategoryId } from '../data/triggeredChoices';
 import { routeSegment } from '../data/choiceRouting';
 import { useSpeechRecognition } from './useSpeechRecognition';
+import type { SpeechMessage } from '../services/liveShare';
 import { DATA_AI_WS_URL, DataAiSocket } from '../services/dataAiSocket';
 import type { SocketState } from '../services/dataAiSocket';
 import type {
@@ -30,7 +31,15 @@ export function useLiveMoodboard() {
   const [error, setError] = useState('');
   const [socketState, setSocketState] = useState<SocketState>('disconnected');
   const [segmentCount, setSegmentCount] = useState(0);
-  const [filteredCount, setFilteredCount] = useState(0);
+  const [transcript, setTranscript] = useState('');
+  const [mic, setMic] = useState({
+    listening: false,
+    supported: true,
+    interim: '',
+    error: '',
+  });
+  const seenSpeech = useRef(new Set<string>());
+  const lastMicState = useRef(0);
   const statusRef = useRef<MeetingStatus>('idle');
   const socketRef = useRef<DataAiSocket | null>(null);
   const seenAnalyses = useRef(new Set<string>());
@@ -44,35 +53,75 @@ export function useLiveMoodboard() {
     [],
   );
 
-  const onFinal = useCallback((text: string) => {
-    if (statusRef.current !== 'running' || !text.trim()) return;
-    const { categories, backendText, filtered } = routeSegment(text);
-    if (filtered) setFilteredCount((count) => count + 1);
-    if (categories.length)
-      setTriggeredCategories((previous) => {
-        const next = [...new Set([...previous, ...categories])];
-        return next.length === previous.length ? previous : next;
-      });
-    if (backendText && socketRef.current?.sendTranscript(backendText))
-      setSegmentCount((count) => count + 1);
-  }, []);
+  const onFinal = useCallback(
+    (text: string, source: 'client' | 'commercial') => {
+      if (statusRef.current !== 'running' || !text.trim()) return;
+      setTranscript((previous) =>
+        [
+          previous,
+          `${source === 'client' ? 'Micro client' : 'Micro commercial'} : ${text.trim()}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+      const { categories, backendText } = routeSegment(text);
+      if (categories.length)
+        setTriggeredCategories((previous) => {
+          const next = [...new Set([...previous, ...categories])];
+          return next.length === previous.length ? previous : next;
+        });
+      if (socketRef.current?.sendTranscript(backendText))
+        setSegmentCount((count) => count + 1);
+    },
+    [],
+  );
 
-  const onFatal = useCallback(() => {
-    if (statusRef.current === 'finished') return;
-    statusRef.current = 'paused';
-    setStatus('paused');
+  const commercialFinal = useCallback(
+    (text: string) => onFinal(text, 'commercial'),
+    [onFinal],
+  );
+  const commercialMic = useSpeechRecognition(commercialFinal);
+  const { stop: stopCommercial } = commercialMic;
+  useEffect(() => {
+    if (status !== 'running') stopCommercial();
+  }, [status, stopCommercial]);
+
+  const receiveSpeech = useCallback(
+    (message: SpeechMessage) => {
+      if (statusRef.current !== 'running') return;
+      if (message.type === 'speech-state') {
+        lastMicState.current = Date.now();
+        setMic({
+          listening: message.listening,
+          supported: message.supported,
+          interim: message.interim,
+          error: message.error,
+        });
+      } else if (!seenSpeech.current.has(message.id)) {
+        seenSpeech.current.add(message.id);
+        onFinal(message.text, 'client');
+      }
+    },
+    [onFinal],
+  );
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastMicState.current > 10000)
+        setMic((previous) =>
+          previous.listening || previous.interim
+            ? { ...previous, listening: false, interim: '' }
+            : previous,
+        );
+    }, 3000);
+    return () => window.clearInterval(timer);
   }, []);
-  const speech = useSpeechRecognition(onFinal, onFatal);
 
   const start = useCallback(() => {
-    if (!speech.supported) {
-      setError(
-        'Reconnaissance vocale indisponible. Utilise Chrome sur localhost ou HTTPS.',
-      );
-      return;
-    }
     if (statusRef.current !== 'idle') return;
-    speech.clear();
+    setTranscript('');
+    setMic({ listening: false, supported: true, interim: '', error: '' });
+    seenSpeech.current.clear();
     setError('');
     setTriggeredCategories([]);
     setImages([]);
@@ -80,7 +129,6 @@ export function useLiveMoodboard() {
     setInsight(WAITING);
     setInsights([]);
     setSegmentCount(0);
-    setFilteredCount(0);
     seenAnalyses.current.clear();
     removedRef.current.clear();
     socketRef.current?.close();
@@ -137,15 +185,8 @@ export function useLiveMoodboard() {
       });
       socketRef.current = socket;
       statusRef.current = 'running';
-      if (speech.start()) {
-        setStatus('running');
-        socket.connect();
-      } else {
-        statusRef.current = 'idle';
-        socket.close();
-        socketRef.current = null;
-        setSocketState('disconnected');
-      }
+      setStatus('running');
+      socket.connect();
     } catch (reason) {
       statusRef.current = 'idle';
       setError(
@@ -154,26 +195,26 @@ export function useLiveMoodboard() {
           : 'Impossible de créer la session.',
       );
     }
-  }, [speech]);
+  }, []);
 
   const togglePause = useCallback(() => {
     if (statusRef.current === 'running') {
       statusRef.current = 'paused';
       setStatus('paused');
-      speech.stop();
-    } else if (statusRef.current === 'paused' && speech.start()) {
+      setMic((previous) => ({ ...previous, listening: false, interim: '' }));
+    } else if (statusRef.current === 'paused') {
       statusRef.current = 'running';
       setStatus('running');
     }
-  }, [speech]);
+  }, []);
 
   const finish = useCallback(() => {
     statusRef.current = 'finished';
     setStatus('finished');
-    speech.stop();
+    setMic((previous) => ({ ...previous, listening: false, interim: '' }));
     // Garder le socket ouvert : le serveur peut encore livrer les analyses/images.
     // Aucun message de fin/flush n'est prévu par le backend fourni.
-  }, [speech]);
+  }, []);
 
   const reopen = useCallback(() => {
     statusRef.current = 'paused';
@@ -184,8 +225,7 @@ export function useLiveMoodboard() {
     setImages((previous) => previous.filter((image) => image.id !== id));
   }, []);
 
-  // Les choix locaux partagent la chronologie des images du serveur : la palette
-  // suit toujours le dernier visuel ajouté, quelle que soit sa source.
+  // Les choix locaux rejoignent la composition et sa palette globale.
   const insertChoiceImage = useCallback(
     (category: CategoryId, image: MoodboardImage) => {
       setImages((previous) => [
@@ -217,13 +257,14 @@ export function useLiveMoodboard() {
     finish,
     reopen,
     removeImage,
-    transcript: speech.transcript,
-    interim: speech.interim,
-    listening: speech.listening,
-    supported: speech.supported,
-    error: error || speech.error,
+    receiveSpeech,
+    transcript,
+    interim: mic.interim,
+    listening: mic.listening,
+    supported: mic.supported,
+    error: error || mic.error,
     socketState,
     segmentCount,
-    filteredCount,
+    commercialMic,
   };
 }

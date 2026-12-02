@@ -3,9 +3,10 @@ import {
   encodeSegment,
   analysisSocketUrl,
   VisualFrames,
+  makeLinkedMoodboardImage,
 } from './liveProtocol.ts';
 import type { DataAiEvent } from './liveProtocol.ts';
-import type { MoodboardImage } from '../types/moodboard';
+import type { MoodboardImage } from '../types/moodboard.ts';
 
 export type SocketState =
   | 'not-configured'
@@ -14,8 +15,7 @@ export type SocketState =
   | 'reconnecting'
   | 'disconnected';
 export const DATA_AI_WS_URL =
-  (import.meta.env?.VITE_DATA_AI_WS_URL ?? '').trim() ||
-  (import.meta.env?.DEV ? 'ws://127.0.0.1:8001/ws/analyse' : '/ws/analyse');
+  (import.meta.env?.VITE_DATA_AI_WS_URL ?? '').trim() || '/ws/analyse';
 
 interface SocketOptions {
   onEvent: (event: DataAiEvent) => void;
@@ -58,9 +58,9 @@ export class DataAiSocket {
           socket.readyState === WebSocket.OPEN
         )
           return;
-        this.options.onError(`Connexion expirée après 8 s : ${this.url}`);
+        this.options.onError(`Connexion expirée après 20 s : ${this.url}`);
         socket.close();
-      }, 8000);
+      }, 20000);
       socket.onopen = () => {
         if (this.closed || this.socket !== socket) return;
         window.clearTimeout(this.connectionTimer);
@@ -84,12 +84,15 @@ export class DataAiSocket {
           } else if (typeof data === 'string') {
             const event = decodeDataAiMessage(data, this.sessionId);
             if (!event) return;
-            if (event.type === 'visual')
-              this.frames.announce(
-                event.analysisId,
-                event.images,
-                event.confidence,
-              );
+            if (event.type === 'visual') {
+              this.frames.announce(event.analysisId, event.images);
+              for (const meta of event.images) {
+                if (meta.image_url)
+                  this.options.onImage(
+                    makeLinkedMoodboardImage(event.analysisId, meta, this.url),
+                  );
+              }
+            }
             this.options.onEvent(event);
           }
         } catch (error) {

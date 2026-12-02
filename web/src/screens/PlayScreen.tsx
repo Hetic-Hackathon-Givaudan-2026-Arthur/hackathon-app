@@ -11,19 +11,30 @@ import { useBrief } from '../features/live/useBrief';
 import { useSourceBubble } from '../features/live/useSourceBubble';
 import { SECTOR_LABELS } from '../types/client';
 import type { ClientDraft } from '../types/client';
-import type { ChoiceRequest } from '../types/moodboard';
+import { createShareId } from '../services/share';
+import { availableChoices, openChoiceRequest } from '../data/choiceQueue';
+import type { ChoiceRequest, ChoiceDecision } from '../types/moodboard';
 import type { ResolvedChoiceAction } from '../services/liveShare';
 
 export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: () => void }) {
   const board = useLiveMoodboard();
   const [choices, setChoices] = useState<Choices>({});
-  const [request, setRequest] = useState<ChoiceRequest | undefined>();
-  const requestRef = useRef<ChoiceRequest | undefined>(undefined);
-  const [openedIds, setOpenedIds] = useState<CategoryId[]>([]);
+  const [completedIds, setCompletedIds] = useState<CategoryId[]>([]);
+  const handledRequests = useRef(new Set<string>());
   const canLaunch = board.status === 'running' || board.status === 'paused';
+  const [lastDecision, setLastDecision] = useState<ChoiceDecision>();
+  const [activeRequest, setActiveRequest] = useState<ChoiceRequest>();
+  const request = canLaunch ? activeRequest : undefined;
+  const available = availableChoices(board.triggeredCategories, completedIds, activeRequest);
+  function launchChoice(id: CategoryId) {
+    if (!canLaunch) return;
+    const nonce = createShareId();
+    setActiveRequest(previous => previous ?? openChoiceRequest(id, board.triggeredCategories, completedIds, nonce));
+  }
+  const openedIds = useMemo(() => [...completedIds, ...(request ? [request.categoryId] : [])], [completedIds, request]);
   const images = board.images;
   const keywords = useMemo(() => mergeKeywords(board.keywords, choiceKeywords(choices)), [board.keywords, choices]);
-  const interaction = useMemo(() => ({ids: openedIds, choices, request: canLaunch ? request : undefined}), [openedIds, choices, request, canLaunch]);
+  const interaction = useMemo(() => ({ids: openedIds, choices, request: canLaunch ? request : undefined, lastDecision}), [openedIds, choices, request, canLaunch, lastDecision]);
   function select(id: CategoryId, choice: Choice) {
     const category = CATEGORIES.find(item => item.id === id);
     if (!category) return;
@@ -34,27 +45,22 @@ export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: ()
     setChoices(previous => { const next = {...previous}; delete next[id]; return next; });
     board.clearChoiceImage(id);
   }
-  function cancelRequest() {
-    requestRef.current = undefined;
-    setRequest(undefined);
-  }
+  // Client decision is final: apply directly, without commercial approval.
   function receiveChoice(action: ResolvedChoiceAction) {
-    if (!canLaunch || requestRef.current?.requestId !== action.requestId || requestRef.current.categoryId !== action.categoryId) return;
-    cancelRequest();
+    if (!canLaunch || request?.requestId !== action.requestId || request.categoryId !== action.categoryId) return;
+    if (handledRequests.current.has(action.requestId)) return;
+    handledRequests.current.add(action.requestId);
+    setActiveRequest(undefined);
+    setLastDecision({requestId: action.requestId, categoryId: action.categoryId,
+      optionId: action.choice?.option.id ?? null, dismissed: action.dismissed});
     if (action.dismissed) return;
+    setCompletedIds(previous => previous.includes(action.categoryId) ? previous : [...previous, action.categoryId]);
     if (action.choice) select(action.categoryId, action.choice);
     else clear(action.categoryId);
   }
-  const brief = useBrief(client.company, keywords, board.insights, images, board.status, interaction, receiveChoice);
-  function launch(id: CategoryId) {
-    if (!canLaunch || requestRef.current) return;
-    const next = {categoryId: id, requestId: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')};
-    requestRef.current = next;
-    setOpenedIds(previous => previous.includes(id) ? previous : [...previous, id]);
-    setRequest(next);
-    if (!brief.shared) brief.share();
-  }
-  function finish() { cancelRequest(); board.finish(); }
+  const brief = useBrief(client.company, keywords, board.insights, images, board.status, interaction, receiveChoice, board.receiveSpeech);
+  function start() { board.start(); if (!brief.shared) brief.publish(); }
+  function finish() { setActiveRequest(undefined); board.finish(); }
   function remove(id: string) { const category = CATEGORIES.find(item => id.startsWith(`choice:${item.id}:`)); if (category) clear(category.id); else board.removeImage(id); }
   const { bubble, openSource, closeBubble } = useSourceBubble();
   function back() {
@@ -62,27 +68,16 @@ export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: ()
     onBack();
   }
   return <>
-    <WidgetLayout label="Moodboard en direct" headerAction={<div className="studio-header-actions"><button type="button" className="back-button studio-present" onClick={brief.share}><Icon name="sparkles" size={15} /> Vue client</button><button type="button" className="back-button" onClick={back}><Icon name="arrow-left" size={14} /> Préparation</button></div>}
-      footer={<MeetingActions status={board.status} shared={brief.shared} message={brief.message} onStart={board.start} onPause={board.togglePause} onFinish={finish} onModify={() => { closeBubble(); board.reopen(); }} onShare={brief.share} onExport={brief.exportBrief} />}>
+    <WidgetLayout label="Moodboard en direct" headerAction={<div className="studio-header-actions"><button type="button" className="back-button studio-present" onClick={brief.share}><Icon name={brief.copied ? "check" : "share"} size={15} /> {brief.copied ? "Lien copié" : "Partager la vue client"}</button><button type="button" className="back-button" onClick={back}><Icon name="arrow-left" size={14} /> Préparation</button></div>}
+      footer={<MeetingActions status={board.status} copied={brief.copied} manualLink={brief.manualLink} message={brief.message} onStart={start} onPause={board.togglePause} onFinish={finish} onModify={() => { closeBubble(); board.reopen(); }} onShare={brief.share} onExport={brief.exportBrief} />}>
       <div className="client-strip" aria-label="Client du rendez-vous">
         <div className="client-strip-main"><div className="client-strip-top"><strong>{client.company || 'Client sans nom'}</strong>{client.sector && <span className="client-sector">{SECTOR_LABELS[client.sector]}</span>}</div><span>{[client.contactName, client.contactRole].filter(Boolean).join(' · ') || 'Interlocuteur non renseigné'}</span></div>
       </div>
       <div className="widget-scroll studio-workspace">
-        <div className="studio-listen"><div className="studio-kicker">01 / LA CONVERSATION</div><h2>À votre écoute.</h2><ListeningPanel board={board} onOpenSource={openSource} /></div>
+        <div className="studio-listen"><div className="studio-kicker">01 / LA CONVERSATION</div><h2>À votre écoute.</h2><ListeningPanel board={board} onOpenSource={openSource} />
+          {canLaunch && (available.length > 0 || request) && <section className="studio-choice-cue" aria-label="Choix à proposer"><div className="studio-kicker">Moments de choix</div><p role="status">{request ? `Chez le client : ${CATEGORIES.find(category => category.id === request.categoryId)?.title}` : 'Une piste à explorer ensemble.'}</p><div className="studio-choice-actions">{available.map(id => <button key={id} type="button" className="studio-choice-launch" disabled={!!request} onClick={() => launchChoice(id)}>{CATEGORIES.find(category => category.id === id)?.title}<span aria-hidden="true">↗</span></button>)}</div></section>}
+        </div>
         <div className="studio-results">
-          <section className="operator-decisions" aria-label="Pilotage des choix client">
-            <div className="studio-kicker">Choix interactifs · pilotage commercial</div>
-            <p className="operator-decision-hint">Les mots détectés signalent une opportunité. Seul votre bouton ouvre la scène sur la vue client.</p>
-            {CATEGORIES.map(category => {
-              const active = request?.categoryId === category.id;
-              const detected = board.triggeredCategories.includes(category.id);
-              return <div key={category.id} className={`operator-decision-row ${detected && !choices[category.id] && !active ? 'is-detected' : ''}`}>
-                <div className="operator-decision-copy"><strong>{category.title}</strong><span>{active ? 'Scène demandée · en attente du client' : choices[category.id]?.option.label ?? (detected ? 'Mot détecté · à lancer' : 'Disponible')}</span></div>
-                {active ? <button className="back-button" type="button" onClick={cancelRequest}>Annuler</button> : <button className="back-button studio-present" type="button" disabled={!canLaunch || Boolean(request)} onClick={() => launch(category.id)}>{choices[category.id] ? 'Modifier le choix' : 'Lancer le choix'}</button>}
-              </div>;
-            })}
-            {!brief.shared && <button className="back-button" type="button" onClick={brief.share}>Ouvrir la vue client</button>}
-          </section>
           <CreativeResults keywords={keywords} images={images} status={board.status} onRemove={remove} onOpenSource={openSource} />
         </div>
       </div>

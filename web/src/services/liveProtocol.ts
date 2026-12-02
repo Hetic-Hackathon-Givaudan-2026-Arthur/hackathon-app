@@ -1,30 +1,20 @@
-import type {
-  Confidence,
-  Insight,
-  Keyword,
-  MoodboardImage,
-} from '../types/moodboard';
+import type { Insight, Keyword, MoodboardImage } from '../types/moodboard';
 
 export interface ImageMetadata {
   image_id: string;
   content_type: string;
   byte_length: number;
+  image_url?: string;
 }
 
 export type DataAiEvent =
   | {
       type: 'analysis';
       analysisId: string;
-      confidence: Confidence;
       insight: Insight | null;
       keywords: Keyword[];
     }
-  | {
-      type: 'visual';
-      analysisId: string;
-      confidence: Confidence;
-      images: ImageMetadata[];
-    }
+  | { type: 'visual'; analysisId: string; images: ImageMetadata[] }
   | { type: 'error'; code: string; message: string };
 
 export function encodeSegment(
@@ -49,14 +39,6 @@ function nonempty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-/** Convertit un niveau inconnu en prudence par défaut. */
-function confidence(value: unknown): Confidence {
-  return value === 'high' || value === 'medium' || value === 'low'
-    ? value
-    : 'low';
-}
-
-/** Décode les résultats backend et conserve leur niveau de confiance. */
 export function decodeDataAiMessage(
   raw: string,
   sessionId: string,
@@ -82,31 +64,18 @@ export function decodeDataAiMessage(
   if (data.event === 'analysis_result') {
     const text = record(analysis.text);
     if (!text) return null;
-    const level = confidence(text.confidence);
     // Le backend ne fournit aucune citation ni preuve d'origine.
     const insight: Insight | null = nonempty(text.idea)
-      ? {
-          text: text.idea.trim(),
-          origin: 'interpretation',
-          sources: [],
-          confidence: level,
-        }
+      ? { text: text.idea.trim(), origin: 'interpretation', sources: [] }
       : null;
     const keywords: Keyword[] = Array.isArray(text.details)
       ? text.details.filter(nonempty).map((value) => ({
           text: value.trim(),
           origin: 'interpretation',
           sources: [],
-          confidence: level,
         }))
       : [];
-    return {
-      type: 'analysis',
-      analysisId,
-      confidence: level,
-      insight,
-      keywords,
-    };
+    return { type: 'analysis', analysisId, insight, keywords };
   }
   if (data.event === 'visual_result' && Array.isArray(analysis.images)) {
     const images: ImageMetadata[] = [];
@@ -122,28 +91,34 @@ export function decodeDataAiMessage(
         img.byte_length < 0
       )
         return null;
+      if (
+        img.image_url !== undefined &&
+        (typeof img.image_url !== 'string' ||
+          !/^\/api\/images\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
+            img.image_url,
+          ) ||
+          img.byte_length !== 0 ||
+          img.content_type !== 'image/webp')
+      )
+        return null;
       images.push({
         image_id: img.image_id,
         content_type: img.content_type,
         byte_length: img.byte_length,
+        ...(typeof img.image_url === 'string'
+          ? { image_url: img.image_url }
+          : {}),
       });
     }
-    return {
-      type: 'visual',
-      analysisId,
-      confidence: confidence(analysis.confidence),
-      images,
-    };
+    return { type: 'visual', analysisId, images };
   }
   return null;
 }
 
-/** Construit une image autonome et lui associe la confiance de son analyse. */
 export function makeMoodboardImage(
   analysisId: string,
   meta: ImageMetadata,
   bytes: ArrayBuffer,
-  confidenceLevel?: Confidence,
 ): MoodboardImage {
   if (bytes.byteLength !== meta.byte_length || !bytes.byteLength)
     throw new Error('Taille de l’image invalide.');
@@ -172,41 +147,48 @@ export function makeMoodboardImage(
     category: 'Inspiration',
     origin: 'interpretation',
     sources: [],
-    ...(confidenceLevel ? { confidence: confidenceLevel } : {}),
+  };
+}
+
+/** Resolve a signed image path against the API, never against a separate Netlify frontend. */
+export function makeLinkedMoodboardImage(
+  analysisId: string,
+  meta: ImageMetadata,
+  socketUrl: string,
+): MoodboardImage {
+  if (
+    !meta.image_url ||
+    !/^\/api\/images\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(meta.image_url)
+  )
+    throw new Error('URL image invalide.');
+  const api = new URL(socketUrl);
+  api.protocol = api.protocol === 'wss:' ? 'https:' : 'http:';
+  const src = new URL(meta.image_url, api.origin).href;
+  return {
+    id: `${analysisId}:${meta.image_id}`,
+    src,
+    title: 'Inspiration visuelle',
+    alt: 'Visuel proposé par le backend',
+    category: 'Inspiration',
+    origin: 'interpretation',
+    sources: [],
   };
 }
 
 /** Une trame JSON visual_result annonce les trames binaires suivantes, dans l'ordre. */
 export class VisualFrames {
-  private queue: {
-    analysisId: string;
-    meta: ImageMetadata;
-    confidence?: Confidence;
-  }[] = [];
-  /** Associe les prochains blocs binaires à leur analyse et à sa confiance. */
-  announce(
-    analysisId: string,
-    images: ImageMetadata[],
-    confidenceLevel?: Confidence,
-  ) {
+  private queue: { analysisId: string; meta: ImageMetadata }[] = [];
+  announce(analysisId: string, images: ImageMetadata[]) {
     if (this.queue.length)
       throw new Error('Un lot d’images précédent est incomplet.');
-    this.queue = images.map((meta) => ({
-      analysisId,
-      meta,
-      confidence: confidenceLevel,
-    }));
+    this.queue = images
+      .filter((meta) => !meta.image_url)
+      .map((meta) => ({ analysisId, meta }));
   }
-  /** Consomme le prochain bloc binaire annoncé par le protocole. */
   consume(bytes: ArrayBuffer): MoodboardImage {
     const next = this.queue.shift();
     if (!next) throw new Error('Image reçue sans descripteur.');
-    return makeMoodboardImage(
-      next.analysisId,
-      next.meta,
-      bytes,
-      next.confidence,
-    );
+    return makeMoodboardImage(next.analysisId, next.meta, bytes);
   }
   reset() {
     this.queue = [];

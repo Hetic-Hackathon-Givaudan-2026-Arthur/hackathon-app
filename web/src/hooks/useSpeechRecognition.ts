@@ -68,7 +68,11 @@ export function useSpeechRecognition(
     requestedRef.current = false;
     setListening(false);
     setInterim('');
-    recognitionRef.current?.stop();
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      /* Already stopped. */
+    }
   }, []);
 
   const start = useCallback((): boolean => {
@@ -85,10 +89,15 @@ export function useSpeechRecognition(
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.onstart = () => {
+        if (!requestedRef.current) {
+          recognition.abort();
+          return;
+        }
         setListening(true);
         setError('');
       };
       recognition.onresult = (event) => {
+        if (!requestedRef.current) return;
         let confirmed = '';
         let provisional = '';
         for (let i = 0; i < event.results.length; i++) {

@@ -10,9 +10,9 @@ from domain.analysis.entities import ImageRequest, VisualQuery
 from infrastructure.clip_embeddings import SiglipEmbedder
 from infrastructure.pgvector_image_repository import AssetVector, PgVectorImageRepository
 from infrastructure.s3_storage import S3ObjectStore
+from infrastructure.image_variants import is_original
 
 logger = logging.getLogger(__name__)
-_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 
 def catalog_id(endpoint, bucket, prefix):
@@ -96,7 +96,7 @@ class S3ImageCatalog:
             existing = await self._repo.existing()
             logger.info("visual.index.loaded indexed_count=%d", len(existing))
             objects = await self._store.list_objects(self._bucket, self._prefix)
-            images = {o["Key"]: o for o in objects if os.path.splitext(o.get("Key", "").lower())[1] in _EXTENSIONS}
+            images = {o["Key"]: o for o in objects if is_original(o.get("Key", ""))}
             logger.info("visual.image_catalog.scanned prefix=%s image_count=%d", self._prefix, len(images))
             stale = [k for k, etag in existing.items() if k not in images or etag != images[k].get("ETag", "")]
             # Only prune after a complete, successful list. Never serve stale vectors for replaced objects.
@@ -139,4 +139,5 @@ class S3ImageCatalog:
         vector = await self._encoder.embed_text(text)
         rows = await self._repo.search(vector, exclude or set(), self._candidate_limit)
         logger.info("visual.vector_search.completed result_count=%d", len(rows))
-        return [ImageRequest(key, f"s3://{self._bucket}/{key}", mime) for key, mime, _ in rows]
+        return [ImageRequest(row[0], f"s3://{self._bucket}/{row[0]}", row[1], row[3] if len(row) > 3 else "")
+                for row in rows if is_original(row[0])]
