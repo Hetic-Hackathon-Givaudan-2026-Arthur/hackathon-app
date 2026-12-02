@@ -6,24 +6,36 @@ import os
 import threading
 
 logger = logging.getLogger(__name__)
-MODEL_ID = "google/siglip2-base-patch16-224"
-MODEL_REVISION = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
 DIMENSION = 768
-# Namespace includes preprocessing version. Never mix older caption vectors.
-MODEL_KEY = MODEL_ID + "@" + MODEL_REVISION + ":v1-l2"
 
 
 class SiglipEmbedder:
-    def __init__(self, device: str = "auto") -> None:
+    def __init__(
+        self, model_id: str, revision: str, device: str = "auto"
+    ) -> None:
+        """Store the selected model and runtime device."""
+        self._model_id = model_id
+        self._revision = revision
         self._requested_device = device
         self._lock = threading.Lock()
         self._model = None
 
     @classmethod
     def from_env(cls):
-        return cls(os.getenv("CLIP_DEVICE", "auto"))
+        """Build the image encoder from the model choices in the environment."""
+        model_id = os.getenv("CLIP_MODEL", "").strip()
+        revision = os.getenv("CLIP_MODEL_REVISION", "").strip()
+        if not model_id or not revision:
+            raise RuntimeError("CLIP_MODEL and CLIP_MODEL_REVISION must be set in .env")
+        return cls(model_id, revision, os.getenv("CLIP_DEVICE", "auto"))
+
+    @property
+    def model_key(self) -> str:
+        """Identify the exact model and preprocessing used for stored vectors."""
+        return f"{self._model_id}@{self._revision}:v1-l2"
 
     def _load(self):
+        """Load the selected Hugging Face model once on the chosen device."""
         if self._model is not None:
             return
         import torch
@@ -32,12 +44,16 @@ class SiglipEmbedder:
         device = self._requested_device
         if device == "auto":
             device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
-        logger.info("visual.encoder.loading model=%s device=%s", MODEL_ID, device)
-        processor = AutoProcessor.from_pretrained(MODEL_ID, revision=MODEL_REVISION, use_fast=False)
-        model = AutoModel.from_pretrained(MODEL_ID, revision=MODEL_REVISION, use_safetensors=True).eval().to(device)
+        logger.info("visual.encoder.loading model=%s device=%s", self._model_id, device)
+        processor = AutoProcessor.from_pretrained(
+            self._model_id, revision=self._revision, use_fast=False
+        )
+        model = AutoModel.from_pretrained(
+            self._model_id, revision=self._revision, use_safetensors=True
+        ).eval().to(device)
         self._torch, self._device, self._processor = torch, device, processor
         self._model = model
-        logger.info("visual.encoder.ready model=%s device=%s", MODEL_ID, device)
+        logger.info("visual.encoder.ready model=%s device=%s", self._model_id, device)
 
     def _vectors(self, features):
         # Transformers 4.x returns tensors; tolerate the newer pooled output API.
@@ -51,6 +67,7 @@ class SiglipEmbedder:
         return self._torch.nn.functional.normalize(features, dim=-1).cpu().tolist()
 
     def _image_batch(self, images: list[bytes]):
+        """Decode and embed a batch while reporting only counts, not image data."""
         from PIL import Image, ImageOps
         decoded, positions = [], []
         result = [None] * len(images)
@@ -71,12 +88,19 @@ class SiglipEmbedder:
                 vectors = self._vectors(self._model.get_image_features(**inputs))
         for i, vector in zip(positions, vectors, strict=True):
             result[i] = vector
+        logger.info(
+            "visual.encoder.images_embedded input_count=%d valid_count=%d",
+            len(images),
+            len(decoded),
+        )
         return result
 
     async def embed_images(self, images: list[bytes]):
+        """Run image embedding off the event loop."""
         return await asyncio.to_thread(self._image_batch, images)
 
     def _text(self, text: str):
+        """Generate one normalized text embedding without logging its contents."""
         with self._lock:
             self._load()
             inputs = self._processor(text=[text.lower()], padding="max_length", max_length=64,
@@ -86,4 +110,5 @@ class SiglipEmbedder:
                 return self._vectors(self._model.get_text_features(**inputs))[0]
 
     async def embed_text(self, text: str):
+        """Run text embedding off the event loop."""
         return await asyncio.to_thread(self._text, text)

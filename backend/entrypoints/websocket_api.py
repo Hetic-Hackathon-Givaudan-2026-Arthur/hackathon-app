@@ -62,6 +62,7 @@ async def websocket_endpoint(
             try:
                 data = await websocket.receive_json()
             except ValueError as error:
+                logger.warning("websocket.message.invalid_json")
                 await websocket.send_json(
                     _invalid_segment_message("invalid_json", str(error))
                 )
@@ -70,6 +71,10 @@ async def websocket_endpoint(
             try:
                 payload = SegmentPayload.model_validate(data)
             except ValidationError as error:
+                logger.warning(
+                    "websocket.segment.invalid errors=%d",
+                    len(error.errors()),
+                )
                 await websocket.send_json(
                     _invalid_segment_message("invalid_segment", str(error))
                 )
@@ -142,17 +147,21 @@ def create_app(start_visual_worker: bool = True) -> FastAPI:
             worker = asyncio.create_task(
                 _run_visual_worker(task_queue, pipeline, websocket_manager)
             )
+            logger.info("visual.worker.started")
+        logger.info("application.started visual_worker=%s", start_visual_worker)
         try:
             yield
         finally:
+            logger.info("application.stopping")
             if worker is not None:
                 worker.cancel()
                 try:
                     await worker
                 except asyncio.CancelledError:
-                    pass
+                    logger.info("visual.worker.stopped")
             if pipeline is not None:
                 await pipeline.close()
+            logger.info("application.stopped")
 
     application = FastAPI(lifespan=lifespan)
     application.state.websocket_manager = websocket_manager

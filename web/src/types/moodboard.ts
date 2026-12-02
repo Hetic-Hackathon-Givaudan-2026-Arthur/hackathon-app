@@ -2,13 +2,15 @@ import type { CategoryId, Choices } from '../data/triggeredChoices.ts';
 
 /** Contrat utilisé par l'interface, indépendant du fournisseur Data/IA. */
 
-/** Origine visible d'un élément : « Vos mots » (client) ou « Notre interprétation » (interpretation). */
+/** Origine visible d'un élément : propos du client, interprétation ou choix validé. */
 export type Origin = 'client' | 'interpretation' | 'selection';
+export type Confidence = 'high' | 'medium' | 'low';
 
 /** Provenance d'un élément. `sources` = phrases du client, mot pour mot. */
 export interface Provenance {
   origin: Origin;
   sources: string[];
+  confidence?: Confidence;
 }
 
 export interface MoodboardImage extends Provenance {
@@ -33,6 +35,7 @@ export interface InsightState {
   text: string;
   origin: Origin | null;
   sources: string[];
+  confidence?: Confidence;
 }
 
 /** Ce que le client voit dans l'onglet partagé : valeurs, idées et moodboard, rien d'autre. */

@@ -24,6 +24,14 @@ from pipelines.visual.service import VisualPipelineService
 logger = logging.getLogger(__name__)
 
 
+def _required_model_name(variable: str) -> str:
+    """Return a configured model name or explain which .env setting is missing."""
+    model = os.environ.get(variable, "").strip()
+    if not model:
+        raise RuntimeError(f"{variable} must be set in .env")
+    return model
+
+
 class InMemoryTaskQueue(TaskQueue):
     """Keep visual tasks in FIFO order without an external service."""
 
@@ -40,7 +48,10 @@ class InMemoryTaskQueue(TaskQueue):
 
     async def dequeue(self) -> VisualTask | None:
         """Remove and return the oldest visual task, if any."""
-        return self._tasks.popleft() if self._tasks else None
+        task = self._tasks.popleft() if self._tasks else None
+        if task is not None:
+            logger.info("visual.task.dequeued task_id=%s queue_depth=%d", task.task_id, len(self._tasks))
+        return task
 
     async def wait_for_task(self) -> VisualTask:
         """Wait until a visual task is available, then return the oldest one."""
@@ -48,10 +59,13 @@ class InMemoryTaskQueue(TaskQueue):
             self._available.clear()
             if not self._tasks:
                 await self._available.wait()
-        return self._tasks.popleft()
+        task = self._tasks.popleft()
+        logger.info("visual.task.dequeued task_id=%s queue_depth=%d", task.task_id, len(self._tasks))
+        return task
 
     async def ack(self, task_id: str) -> None:
         """Acknowledge a task already removed from the local queue."""
+        logger.info("visual.task.acknowledged task_id=%s", task_id)
         return None
 
 
@@ -64,6 +78,8 @@ class WebSocketManager:
 
     def register(self, session_id: str, websocket) -> None:
         """Associate a WebSocket with its analysis session."""
+        if self._connections.get(session_id) is websocket:
+            return
         self._connections[session_id] = websocket
         logger.info("websocket.connected session_id=%s", session_id)
 
@@ -89,6 +105,11 @@ class WebSocketManager:
         websocket = self._connections.get(session_id)
         if websocket is not None:
             await websocket.send_bytes(data)
+            logger.info(
+                "websocket.sent_bytes session_id=%s byte_count=%d",
+                session_id,
+                len(data),
+            )
 
 
 class InMemoryOutbox:
@@ -130,7 +151,7 @@ def build_local_orchestrator(
     task_queue: TaskQueue | None = None,
     result_delivery: ResultDelivery | None = None,
 ) -> Orchestrator:
-    """Compose the orchestrator with Qwen-backed LLM 1."""
+    """Compose the orchestrator with the model selected for LLM 1."""
     logger.info("orchestrator.composed mode=local")
     return Orchestrator(
         analysis_model=build_local_analysis_model(),
@@ -148,31 +169,39 @@ def build_local_orchestrator(
 
 
 def build_local_analysis_model() -> LLM1AnalysisService:
-    """Compose LLM 1 with the configured Ollama Qwen model."""
+    """Compose LLM 1 with its model selected through the environment."""
+    model = _required_model_name("LLM1_MODEL")
     client = OllamaClient(
         base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
-        model=os.environ.get("LLM1_MODEL", "qwen2.5:1.5b"),
+        model=model,
     )
+    logger.info("analysis.model.composed provider=ollama model=%s", model)
     return LLM1AnalysisService(LLM1Adapter(client))
 
 
 def build_local_visual_model() -> LLM2VisualService:
-    """Compose LLM 2 with the configured local Ollama model."""
+    """Compose LLM 2 with its model selected through the environment."""
+    model = _required_model_name("LLM2_MODEL")
     client = OllamaClient(
         base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
-        model=os.environ.get("LLM2_MODEL", "qwen2.5:1.5b"),
+        model=model,
     )
+    logger.info("visual.model.composed provider=ollama model=%s", model)
     return LLM2VisualService(LLM2Adapter(client))
 
 
 def build_s3_image_catalog() -> S3ImageCatalog:
     """Compose the SigLIP/pgvector image catalog from environment configuration."""
-    return S3ImageCatalog.from_env()
+    catalog = S3ImageCatalog.from_env()
+    logger.info("visual.catalog.composed")
+    return catalog
 
 
 def build_s3_image_fetcher() -> S3ImageFetcher:
     """Compose the S3-backed image fetcher from environment configuration."""
-    return S3ImageFetcher(S3ObjectStore.from_env())
+    fetcher = S3ImageFetcher(S3ObjectStore.from_env())
+    logger.info("visual.image_fetcher.composed")
+    return fetcher
 
 
 def build_local_visual_pipeline(
