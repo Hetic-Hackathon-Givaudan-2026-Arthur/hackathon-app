@@ -84,6 +84,26 @@ assert.deepEqual(decodeDataAiMessage(textMessage, session), {
     confidence: 'high',
   })),
 });
+const replacementEvent = decodeDataAiMessage(
+  JSON.stringify({
+    event: 'analysis_result',
+    session_id: session,
+    analysis: {
+      analysis_id: 'analysis-new',
+      supersedes_analysis_id: analysisId,
+      removed_concepts: ['tomates'],
+      visual_keywords: ['calanques'],
+      text: { idea: 'Nouvelle direction', details: [], confidence: 'high' },
+    },
+  }),
+  session,
+);
+assert.equal(replacementEvent?.type, 'analysis');
+if (replacementEvent?.type !== 'analysis')
+  throw new Error('Remplacement absent');
+assert.equal(replacementEvent.supersedesAnalysisId, analysisId);
+assert.deepEqual(replacementEvent.removedConcepts, ['tomates']);
+assert.deepEqual(replacementEvent.visualKeywords, ['calanques']);
 for (const level of ['medium', 'low'] as const) {
   const message = JSON.stringify({
     event: 'analysis_result',

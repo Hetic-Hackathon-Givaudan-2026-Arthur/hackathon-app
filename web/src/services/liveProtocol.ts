@@ -15,6 +15,9 @@ export type DataAiEvent =
   | {
       type: 'analysis';
       analysisId: string;
+      supersedesAnalysisId?: string;
+      removedConcepts?: string[];
+      visualKeywords?: string[];
       confidence: Confidence;
       insight: Insight | null;
       keywords: Keyword[];
@@ -80,6 +83,29 @@ export function decodeDataAiMessage(
   if (!analysis || !nonempty(analysis.analysis_id)) return null;
   const analysisId = analysis.analysis_id;
   if (data.event === 'analysis_result') {
+    const supersedesAnalysisId = analysis.supersedes_analysis_id;
+    if (supersedesAnalysisId !== undefined && !nonempty(supersedesAnalysisId))
+      return null;
+    const rawRemovedConcepts = analysis.removed_concepts;
+    if (
+      rawRemovedConcepts !== undefined &&
+      (!Array.isArray(rawRemovedConcepts) ||
+        rawRemovedConcepts.some((concept) => !nonempty(concept)))
+    )
+      return null;
+    const removedConcepts = Array.isArray(rawRemovedConcepts)
+      ? rawRemovedConcepts.filter(nonempty).map((concept) => concept.trim())
+      : [];
+    const rawVisualKeywords = analysis.visual_keywords;
+    if (
+      rawVisualKeywords !== undefined &&
+      (!Array.isArray(rawVisualKeywords) ||
+        rawVisualKeywords.some((keyword) => !nonempty(keyword)))
+    )
+      return null;
+    const visualKeywords = Array.isArray(rawVisualKeywords)
+      ? rawVisualKeywords.filter(nonempty).map((keyword) => keyword.trim())
+      : [];
     const text = record(analysis.text);
     if (!text) return null;
     const level = confidence(text.confidence);
@@ -103,6 +129,9 @@ export function decodeDataAiMessage(
     return {
       type: 'analysis',
       analysisId,
+      ...(nonempty(supersedesAnalysisId) ? { supersedesAnalysisId } : {}),
+      ...(removedConcepts.length ? { removedConcepts } : {}),
+      ...(visualKeywords.length ? { visualKeywords } : {}),
       confidence: level,
       insight,
       keywords,

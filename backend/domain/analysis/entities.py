@@ -2,6 +2,20 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 Confidence = Literal["high", "medium", "low"]
+ReviewAction = Literal["duplicate", "replace", "new"]
+
+
+@dataclass(frozen=True)
+class TranscriptEntry:
+    session_id: str
+    segment_id: str
+    text: str
+
+
+@dataclass(frozen=True)
+class AnalysisReviewDecision:
+    action: ReviewAction
+    replaces_analysis_id: str | None = None
 
 
 @dataclass
@@ -25,6 +39,7 @@ class AnalysisResult:
     details: list[str] = field(default_factory=list)
     visual_keywords: list[str] = field(default_factory=list)
     confidence: Confidence = "low"
+    removed_concepts: list[str] = field(default_factory=list)
 
 
 @dataclass

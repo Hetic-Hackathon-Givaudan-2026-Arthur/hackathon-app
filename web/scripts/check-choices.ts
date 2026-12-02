@@ -6,6 +6,7 @@ import {
   searchOptions,
   choiceImage,
   choiceKeywords,
+  matchesKeywordConcept,
   mergeKeywords,
 } from '../src/data/triggeredChoices.ts';
 import { imageBank } from '../src/data/imageBank.ts';
@@ -53,6 +54,31 @@ assert.equal(
   )[0].origin,
   'selection',
 );
+assert.deepEqual(
+  mergeKeywords(
+    [
+      '7 ou 8 tomates',
+      'Des tomates',
+      'produit shampooing',
+      'sensation douce',
+      'France',
+      'Marseille',
+      'de la France',
+      'de Marseille',
+    ].map((text) => ({ text, origin: 'interpretation' as const, sources: [] })),
+    [],
+  ).map((keyword) => keyword.text),
+  [
+    'Des tomates',
+    'produit shampooing',
+    'sensation douce',
+    'France',
+    'Marseille',
+  ],
+);
+assert.equal(matchesKeywordConcept('7 ou 8 tomates', 'tomate'), true);
+assert.equal(matchesKeywordConcept('de la France', 'France'), true);
+assert.equal(matchesKeywordConcept('sensation douce', 'tomate'), false);
 console.log(
   'OK : déclencheurs, accents, mots entiers, recherche FR/EN, options complémentaires, 19 illustrations, provenance et dédoublonnage.',
 );

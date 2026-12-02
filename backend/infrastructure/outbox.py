@@ -14,8 +14,13 @@ class OutboxDelivery(ResultDelivery):
         self._store = store
         self._ws = websocket_manager
 
-    async def send_text(self, result: AnalysisResult) -> None:
-        """Queue and deliver one text result, logging metadata only."""
+    async def send_text(
+        self,
+        result: AnalysisResult,
+        *,
+        supersedes_analysis_id: str | None = None,
+    ) -> None:
+        """Queue and deliver one text result and any same-session replacement."""
         entry = {
             "event": "analysis_result",
             "session_id": result.session_id,
@@ -30,6 +35,12 @@ class OutboxDelivery(ResultDelivery):
             "queued_at": datetime.now(UTC).isoformat(),
             "sent": False,
         }
+        if supersedes_analysis_id is not None:
+            entry["analysis"]["supersedes_analysis_id"] = supersedes_analysis_id
+        if result.visual_keywords:
+            entry["analysis"]["visual_keywords"] = result.visual_keywords
+        if result.removed_concepts:
+            entry["analysis"]["removed_concepts"] = result.removed_concepts
         await self._store.save(entry)
         await self._ws.send(result.session_id, entry)
         await self._store.mark_sent(entry)

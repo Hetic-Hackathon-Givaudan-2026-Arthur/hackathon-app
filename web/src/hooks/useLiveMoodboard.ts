@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CategoryId } from '../data/triggeredChoices';
+import {
+  keywordKey,
+  matchesKeywordConcept,
+  type CategoryId,
+} from '../data/triggeredChoices';
 import { routeSegment } from '../data/choiceRouting';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { DATA_AI_WS_URL, DataAiSocket } from '../services/dataAiSocket';
@@ -18,6 +22,7 @@ const WAITING: InsightState = {
   sources: [],
 };
 
+/** Coordinate speech input, live analysis updates, and moodboard state. */
 export function useLiveMoodboard() {
   const [triggeredCategories, setTriggeredCategories] = useState<CategoryId[]>(
     [],
@@ -34,6 +39,13 @@ export function useLiveMoodboard() {
   const statusRef = useRef<MeetingStatus>('idle');
   const socketRef = useRef<DataAiSocket | null>(null);
   const seenAnalyses = useRef(new Set<string>());
+  const invalidatedAnalyses = useRef(new Set<string>());
+  const analysisContent = useRef(
+    new Map<
+      string,
+      { insight: Insight | null; keywords: Keyword[]; visualKeywords: string[] }
+    >(),
+  );
   const removedRef = useRef(new Set<string>());
 
   useEffect(
@@ -82,6 +94,8 @@ export function useLiveMoodboard() {
     setSegmentCount(0);
     setFilteredCount(0);
     seenAnalyses.current.clear();
+    invalidatedAnalyses.current.clear();
+    analysisContent.current.clear();
     removedRef.current.clear();
     socketRef.current?.close();
     try {
@@ -102,32 +116,135 @@ export function useLiveMoodboard() {
           }
           if (
             event.type !== 'analysis' ||
-            seenAnalyses.current.has(event.analysisId)
+            seenAnalyses.current.has(event.analysisId) ||
+            invalidatedAnalyses.current.has(event.analysisId)
           )
             return;
-          seenAnalyses.current.add(event.analysisId);
-          setKeywords((previous) => {
-            const seen = new Set(
-              previous.map((item) => item.text.toLowerCase()),
-            );
-            return [
-              ...previous,
-              ...event.keywords.filter((item) => {
-                const key = item.text.toLowerCase();
-                if (seen.has(key)) return false;
-                seen.add(key);
-                return true;
-              }),
-            ];
-          });
-          if (event.insight) {
-            const next = event.insight;
-            setInsight(next);
-            setInsights((previous) => [...previous, next]);
+          const invalidatedAnalysisIds = new Set<string>();
+          if (event.supersedesAnalysisId) {
+            const supersededId = event.supersedesAnalysisId;
+            invalidatedAnalyses.current.add(supersededId);
+            invalidatedAnalysisIds.add(supersededId);
+            analysisContent.current.delete(supersededId);
           }
+          const announcedRemovals = event.removedConcepts ?? [];
+          const visibleTerms = Array.from(
+            analysisContent.current.values(),
+          ).flatMap((content) => [
+            ...content.keywords.map((keyword) => keyword.text),
+            ...content.visualKeywords,
+            ...(content.insight ? [content.insight.text] : []),
+          ]);
+          const removedConcepts = announcedRemovals.filter((concept) =>
+            visibleTerms.some((term) => matchesKeywordConcept(term, concept)),
+          );
+          const isRemoved = (text: string) =>
+            removedConcepts.some((concept) =>
+              matchesKeywordConcept(text, concept),
+            );
+          if (removedConcepts.length) {
+            for (const [analysisId, content] of analysisContent.current) {
+              const keywords = content.keywords.filter(
+                (keyword) => !isRemoved(keyword.text),
+              );
+              const visualKeywords = content.visualKeywords.filter(
+                (keyword) => !isRemoved(keyword),
+              );
+              const insight =
+                content.insight && !isRemoved(content.insight.text)
+                  ? content.insight
+                  : null;
+              if (
+                keywords.length !== content.keywords.length ||
+                visualKeywords.length !== content.visualKeywords.length ||
+                insight !== content.insight
+              ) {
+                invalidatedAnalysisIds.add(analysisId);
+                invalidatedAnalyses.current.add(analysisId);
+                analysisContent.current.set(analysisId, {
+                  insight,
+                  keywords,
+                  visualKeywords,
+                });
+              }
+            }
+          }
+          const keywords = event.keywords.filter(
+            (keyword) => !isRemoved(keyword.text),
+          );
+          const visualKeywords = (event.visualKeywords ?? []).filter(
+            (keyword) => !isRemoved(keyword),
+          );
+          const insight =
+            event.insight && !isRemoved(event.insight.text)
+              ? event.insight
+              : null;
+          if (
+            keywords.length !== event.keywords.length ||
+            visualKeywords.length !== (event.visualKeywords ?? []).length ||
+            insight !== event.insight
+          ) {
+            invalidatedAnalysisIds.add(event.analysisId);
+            invalidatedAnalyses.current.add(event.analysisId);
+          }
+          if (invalidatedAnalysisIds.size) {
+            setImages((previous) =>
+              previous.filter(
+                (image) =>
+                  !Array.from(invalidatedAnalysisIds).some((analysisId) =>
+                    image.id.startsWith(`${analysisId}:`),
+                  ),
+              ),
+            );
+          }
+          seenAnalyses.current.add(event.analysisId);
+          analysisContent.current.set(event.analysisId, {
+            insight,
+            keywords,
+            visualKeywords,
+          });
+          const keywordsByText = new Map<string, Keyword>();
+          const insightsByText = new Map<string, Insight>();
+          const nextInsights: Insight[] = [];
+          for (const content of analysisContent.current.values()) {
+            for (const keyword of content.keywords) {
+              const key = keywordKey(keyword.text);
+              if (!key) continue;
+              const existing = keywordsByText.get(key);
+              if (
+                !existing ||
+                keyword.text.trim().length < existing.text.trim().length
+              )
+                keywordsByText.set(key, keyword);
+            }
+            if (content.insight) {
+              const key = keywordKey(content.insight.text);
+              if (key) {
+                const existing = insightsByText.get(key);
+                if (
+                  !existing ||
+                  content.insight.text.trim().length <
+                    existing.text.trim().length
+                )
+                  insightsByText.set(key, content.insight);
+              }
+            }
+          }
+          nextInsights.push(...insightsByText.values());
+          setKeywords([...keywordsByText.values()]);
+          setInsights(nextInsights);
+          setInsight(
+            event.insight ?? nextInsights[nextInsights.length - 1] ?? WAITING,
+          );
         },
         onImage: (image) => {
           if (removedRef.current.has(image.id)) return;
+          const separator = image.id.indexOf(':');
+          if (
+            separator > 0 &&
+            invalidatedAnalyses.current.has(image.id.slice(0, separator))
+          )
+            return;
           setImages((previous) =>
             previous.some((item) => item.id === image.id)
               ? previous

@@ -221,6 +221,42 @@ export const normalize = (text: string) =>
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+const keywordFiller = new Set([
+  'a',
+  'au',
+  'aux',
+  'de',
+  'des',
+  'du',
+  'd',
+  'et',
+  'la',
+  'le',
+  'les',
+  'l',
+  'ou',
+  'un',
+  'une',
+  'produit',
+  'produits',
+]);
+/** Build a shared key that ignores French filler words, counts, and simple plurals. */
+export function keywordKey(text: string): string {
+  return normalize(text)
+    .split(' ')
+    .filter((word) => word && !keywordFiller.has(word) && !/^\d+$/.test(word))
+    .map((word) =>
+      word.length > 4 && word.endsWith('s') ? word.slice(0, -1) : word,
+    )
+    .sort()
+    .join(' ');
+}
+/** Check whether a displayed phrase contains all the significant words in a retraction. */
+export function matchesKeywordConcept(text: string, concept: string): boolean {
+  const phrase = new Set(keywordKey(text).split(' ').filter(Boolean));
+  const terms = keywordKey(concept).split(' ').filter(Boolean);
+  return terms.length > 0 && terms.every((term) => phrase.has(term));
+}
 const contains = (text: string, word: string) =>
   ` ${text} `.includes(` ${normalize(word)} `);
 export function detectCategories(segment: string): CategoryId[] {
@@ -274,8 +310,20 @@ export function choiceKeywords(choices: Choices): Keyword[] {
     sources: [],
   }));
 }
+/** Merge live terms and selections while keeping only one clear variant. */
 export function mergeKeywords(live: Keyword[], choices: Keyword[]): Keyword[] {
   const map = new Map<string, Keyword>();
-  for (const word of [...live, ...choices]) map.set(normalize(word.text), word);
+  for (const word of [...live, ...choices]) {
+    const key = keywordKey(word.text);
+    if (!key) continue;
+    const existing = map.get(key);
+    if (
+      !existing ||
+      word.origin === 'selection' ||
+      (existing.origin !== 'selection' &&
+        word.text.trim().length < existing.text.trim().length)
+    )
+      map.set(key, word);
+  }
   return [...map.values()];
 }

@@ -4,6 +4,14 @@
 - Test: `docker compose run --rm --no-deps backend python -m unittest discover -s backend/tests -v` passed (16 tests); `docker compose config --quiet` passed.
 - [DOCS-009] Added a plain-language backend architecture guide in [docs/architecture-backend-simple.md](docs/architecture-backend-simple.md), describing the text and visual flows for non-technical readers.
 - Test: Documentation structure and links reviewed; no automated test run because this change is documentation-only.
+- [ANALYSIS-MEMORY-001] Added global in-memory dialogue and delivered-result tracking, duplicate suppression, periodic LLM review, and same-session replacement notifications.
+- Test: `docker compose run --rm --no-deps backend python -m unittest discover -s backend/tests -v` passed (23 tests); `docker compose exec -T web npm run build -w web` and `docker compose exec -T web npm run lint -w web` passed.
+- [LLM1-RELEVANCE-001] Tightened LLM 1's creative relevance rules and allowed it to return no analysis; irrelevant terms are discarded before delivery.
+- Test: `docker compose run --rm --no-deps backend python -m unittest discover -s backend/tests -v` passed (25 tests).
+- [FRONT-DEDUPE-001] Normalized repeated live keywords and insights, preferred cleaner terms, and verified replacement metadata decoding.
+- Test: `docker compose exec -T web npm run build -w web` and `docker compose exec -T web npm run lint -w web` passed.
+- [CONCEPT-RETRACTION-001] Passed same-session displayed terms to LLM 1, validated `removed_concepts`, and wired the WebSocket/UI to remove retracted terms, insights, and related images using visual search keywords.
+- Test: `docker compose run --rm --no-deps backend python -m unittest discover -s backend/tests -v` passed (29 tests); `docker compose exec -T web npm run build -w web` and `docker compose exec -T web npm run lint -w web` passed.
 
 ## 2026-12-01
 
