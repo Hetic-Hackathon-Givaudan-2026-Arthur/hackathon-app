@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from domain.analysis.entities import VisualQuery, AnalysisResult, VisualTask
 from infrastructure.image_catalog import S3ImageCatalog, catalog_id
 from infrastructure.pgvector_image_repository import PgVectorImageRepository, vector_literal, AssetVector
-from infrastructure.clip_embeddings import DIMENSION, MODEL_KEY
+from infrastructure.clip_embeddings import DIMENSION, SiglipEmbedder
 from pipelines.visual.service import VisualPipelineService
 from pipelines.visual.rag import PassthroughRAGRetriever
 
@@ -140,6 +140,20 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
 
 
 class RepositoryTest(unittest.TestCase):
+    def test_siglip_model_is_configured_from_environment(self):
+        """Ensure model identity and revision are read from environment settings."""
+        with patch.dict(
+            "os.environ",
+            {
+                "CLIP_MODEL": "org/test-siglip",
+                "CLIP_MODEL_REVISION": "test-revision",
+                "CLIP_DEVICE": "cpu",
+            },
+        ):
+            encoder = SiglipEmbedder.from_env()
+
+        self.assertEqual(encoder.model_key, "org/test-siglip@test-revision:v1-l2")
+
     def test_namespace_and_vector_validation(self):
         self.assertEqual(catalog_id("https://x/","a",""),catalog_id("https://x","a",""))
         self.assertNotEqual(catalog_id("https://x","a",""),catalog_id("https://x","b",""))
@@ -150,7 +164,8 @@ class RepositoryTest(unittest.TestCase):
                 vector_literal(bad)
 
     def test_search_uses_cosine_and_scope_parameters(self):
-        repo=PgVectorImageRepository("dsn","catalog","bucket")
+        model_key = "org/test-siglip@test-revision:v1-l2"
+        repo=PgVectorImageRepository("dsn","catalog","bucket",model_key)
         connection=MagicMock()
         connection.__enter__.return_value=connection
         connection.execute.return_value.fetchall.return_value=[("a.jpg","image/jpeg",0.8)]
@@ -159,5 +174,5 @@ class RepositoryTest(unittest.TestCase):
         sql,params=connection.execute.call_args.args
         self.assertIn("<=>",sql)
         self.assertIn("ANY(%s::text[])",sql)
-        self.assertEqual(params[1:4],("catalog",MODEL_KEY,["quoted'key"]))
+        self.assertEqual(params[1:4],("catalog",model_key,["quoted'key"]))
         self.assertEqual(result[0][0],"a.jpg")

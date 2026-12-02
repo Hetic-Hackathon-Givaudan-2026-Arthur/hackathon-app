@@ -10,8 +10,11 @@ class OllamaClient:
     """Client HTTP async vers l'API Ollama (/api/chat)."""
 
     def __init__(self, base_url: str | None = None, model: str | None = None) -> None:
+        """Configure the client from an explicit model or the environment."""
         self._base_url = (base_url or os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")).rstrip("/")
-        self._model = model or os.environ.get("LLM1_MODEL", "qwen2.5:1.5b")
+        self._model = model or os.environ.get("LLM1_MODEL", "").strip()
+        if not self._model:
+            raise RuntimeError("LLM1_MODEL must be set in .env")
 
     async def complete(self, messages: list[dict]) -> str:
         """Call Ollama and log provider outcome without exposing prompt content."""

@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Literal
+
+Confidence = Literal["high", "medium", "low"]
 
 
 @dataclass
@@ -22,6 +24,7 @@ class AnalysisResult:
     idea: str
     details: list[str] = field(default_factory=list)
     visual_keywords: list[str] = field(default_factory=list)
+    confidence: Confidence = "low"
 
 
 @dataclass
@@ -57,3 +60,4 @@ class VisualResult:
     analysis_id: str
     session_id: str
     images: list[ImageRef] = field(default_factory=list)
+    confidence: Confidence = "low"

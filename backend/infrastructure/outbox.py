@@ -21,7 +21,11 @@ class OutboxDelivery(ResultDelivery):
             "session_id": result.session_id,
             "analysis": {
                 "analysis_id": result.analysis_id,
-                "text": {"idea": result.idea, "details": result.details},
+                "text": {
+                    "idea": result.idea,
+                    "details": result.details,
+                    "confidence": result.confidence,
+                },
             },
             "queued_at": datetime.now(UTC).isoformat(),
             "sent": False,
@@ -42,6 +46,7 @@ class OutboxDelivery(ResultDelivery):
             "session_id": result.session_id,
             "analysis": {
                 "analysis_id": result.analysis_id,
+                "confidence": result.confidence,
                 "images": [
                     {
                         "image_id": img.image_id,

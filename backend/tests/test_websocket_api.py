@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from composition.dependencies import build_local_analysis_model
+from composition.dependencies import build_local_analysis_model, build_local_visual_model
 from entrypoints.websocket_api import create_app, router
 from domain.analysis.entities import Batch, ImageRef, ImageRequest, Segment, VisualQuery
 from llm.llm1_analysis.adapter import LLM1Adapter
@@ -29,6 +29,7 @@ class FakeLLM1Client:
                 "idea": "Qwen analysis",
                 "details": [f"detail {number}" for number in range(1, 6)],
                 "visual_keywords": ["floral"],
+                "confidence": "high",
             }
         )
 
@@ -41,8 +42,8 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
         config.start()
         self.addCleanup(config.stop)
 
-    def test_analysis_model_uses_configured_qwen_for_llm1(self):
-        """Verify LLM 1 composes Ollama with the configured Qwen model."""
+    def test_analysis_model_uses_configured_model_for_llm1(self):
+        """Verify LLM 1 composes Ollama with its environment-selected model."""
         with patch.dict(
             os.environ,
             {
@@ -57,6 +58,23 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
         client_factory.assert_called_once_with(
             base_url="http://ollama.test",
             model="qwen2.5:1.5b",
+        )
+
+    def test_visual_model_uses_configured_model_for_llm2(self):
+        """Verify LLM 2 receives the model selected in the environment."""
+        with patch.dict(
+            os.environ,
+            {
+                "OLLAMA_BASE_URL": "http://ollama.test",
+                "LLM2_MODEL": "qwen2.5:7b",
+            },
+        ):
+            with patch("composition.dependencies.OllamaClient") as client_factory:
+                build_local_visual_model()
+
+        client_factory.assert_called_once_with(
+            base_url="http://ollama.test",
+            model="qwen2.5:7b",
         )
 
     def test_analysis_logs_do_not_include_transcript_text(self):
@@ -110,6 +128,9 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
                     self.assertEqual(result["session_id"], "session-1")
                     self.assertEqual(
                         result["analysis"]["text"]["idea"], "Qwen analysis"
+                    )
+                    self.assertEqual(
+                        result["analysis"]["text"]["confidence"], "high"
                     )
                     self.assertEqual(
                         len(result["analysis"]["text"]["details"]), 5
@@ -247,7 +268,9 @@ class AnalysisWebSocketContractTest(unittest.TestCase):
                     second_bytes = websocket.receive_bytes()
 
         self.assertEqual(text_result["event"], "analysis_result")
+        self.assertEqual(text_result["analysis"]["text"]["confidence"], "high")
         self.assertEqual(visual_result["event"], "visual_result")
+        self.assertEqual(visual_result["analysis"]["confidence"], "high")
         self.assertEqual(
             visual_result["analysis"]["analysis_id"],
             text_result["analysis"]["analysis_id"],

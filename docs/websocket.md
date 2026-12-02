@@ -51,11 +51,15 @@ pour accepter un message valide.
     "analysis_id": "analysis_0042",
     "text": {
       "idea": "Identité visuelle naturelle et épurée",
-      "details": ["Tons crème", "Vanille"]
+      "details": ["Tons crème", "Vanille"],
+      "confidence": "high"
     }
   }
 }
 ```
+
+`confidence` vaut `high`, `medium` ou `low`. Le client présente `high` sous
+« Certitudes » et `medium` ou `low` sous « Interprétations incertaines ».
 
 ## Résultat visuel
 
@@ -69,6 +73,7 @@ associe les octets à `image_id` et `analysis_id`.
   "session_id": "session_001",
   "analysis": {
     "analysis_id": "analysis_0042",
+    "confidence": "high",
     "images": [
       {
         "image_id": "images/img_0081.webp",

@@ -3,7 +3,7 @@ import os
 from application.commands import IngestSegmentCommand
 from domain.analysis.entities import Batch, Segment
 
-BATCH_SIZE_THRESHOLD = 2
+BATCH_SIZE_THRESHOLD = 5
 
 
 class BatchPolicy:

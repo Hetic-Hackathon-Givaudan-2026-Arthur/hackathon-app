@@ -32,4 +32,5 @@ class LLM1AnalysisService(AnalysisModel):
             idea=output.idea,
             details=output.details,
             visual_keywords=output.visual_keywords,
+            confidence=output.confidence,
         )

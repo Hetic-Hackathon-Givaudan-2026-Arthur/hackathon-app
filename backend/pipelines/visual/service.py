@@ -86,7 +86,14 @@ class VisualPipelineService:
                 continue
             # Send each selected image immediately, using the existing JSON + binary protocol.
             # The next image is downloaded only after the previous one has been delivered.
-            await self._delivery.send_visual(VisualResult(task.analysis_id, session_id, [image]))
+            await self._delivery.send_visual(
+                VisualResult(
+                    task.analysis_id,
+                    session_id,
+                    [image],
+                    confidence=task.context.confidence,
+                )
+            )
             seen.add(request.image_id)
             delivered += 1
             logger.info("visual.image.delivered analysis_id=%s image_id=%s", task.analysis_id, request.image_id)
@@ -94,7 +101,14 @@ class VisualPipelineService:
                 break
         if not delivered:
             logger.warning("visual.no_new_image analysis_id=%s candidates=%d", task.analysis_id, len(requests))
-            await self._delivery.send_visual(VisualResult(task.analysis_id, session_id, []))
+            await self._delivery.send_visual(
+                VisualResult(
+                    task.analysis_id,
+                    session_id,
+                    [],
+                    confidence=task.context.confidence,
+                )
+            )
         await self._task_queue.ack(task.task_id)
         logger.info(
             "visual.task.completed session_id=%s analysis_id=%s task_id=%s delivered_count=%d",

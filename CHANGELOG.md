@@ -1,5 +1,14 @@
+## 2026-12-02
+
+- [MODEL-CONFIG-001] Moved active LLM and image-embedding model choices to `.env` and documented them in `.env.example`; Compose configuration remains unchanged.
+- Test: `docker compose run --rm --no-deps backend python -m unittest discover -s backend/tests -v` passed (16 tests); `docker compose config --quiet` passed.
+- [DOCS-009] Added a plain-language backend architecture guide in [docs/architecture-backend-simple.md](docs/architecture-backend-simple.md), describing the text and visual flows for non-technical readers.
+- Test: Documentation structure and links reviewed; no automated test run because this change is documentation-only.
+
 ## 2026-12-01
 
+- [CONFIDENCE-001] Propagated the LLM confidence level through the WebSocket protocol and showed high confidence as “Certitudes” and medium/low as “Interprétations incertaines”.
+- Test: `docker compose exec -T web npm run build`, `docker compose exec -T web npm run lint` and `docker compose exec -T backend python -m unittest discover -s backend/tests -v` not run (execution declined).
 - [BACKEND-LOG-001] Added lifecycle and operation logs across WebSocket handling, orchestration, LLM calls, visual processing, storage, and maintenance scripts; logs avoid transcript content, prompts, image bytes, and credentials.
 - Test: `docker compose exec -T backend python -m unittest discover -s backend/tests -v` passed (14 tests).
 

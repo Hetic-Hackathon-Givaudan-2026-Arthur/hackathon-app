@@ -24,6 +24,14 @@ from pipelines.visual.service import VisualPipelineService
 logger = logging.getLogger(__name__)
 
 
+def _required_model_name(variable: str) -> str:
+    """Return a configured model name or explain which .env setting is missing."""
+    model = os.environ.get(variable, "").strip()
+    if not model:
+        raise RuntimeError(f"{variable} must be set in .env")
+    return model
+
+
 class InMemoryTaskQueue(TaskQueue):
     """Keep visual tasks in FIFO order without an external service."""
 
@@ -143,7 +151,7 @@ def build_local_orchestrator(
     task_queue: TaskQueue | None = None,
     result_delivery: ResultDelivery | None = None,
 ) -> Orchestrator:
-    """Compose the orchestrator with Qwen-backed LLM 1."""
+    """Compose the orchestrator with the model selected for LLM 1."""
     logger.info("orchestrator.composed mode=local")
     return Orchestrator(
         analysis_model=build_local_analysis_model(),
@@ -161,8 +169,8 @@ def build_local_orchestrator(
 
 
 def build_local_analysis_model() -> LLM1AnalysisService:
-    """Compose LLM 1 with the configured Ollama Qwen model."""
-    model = os.environ.get("LLM1_MODEL", "qwen2.5:1.5b")
+    """Compose LLM 1 with its model selected through the environment."""
+    model = _required_model_name("LLM1_MODEL")
     client = OllamaClient(
         base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
         model=model,
@@ -172,8 +180,8 @@ def build_local_analysis_model() -> LLM1AnalysisService:
 
 
 def build_local_visual_model() -> LLM2VisualService:
-    """Compose LLM 2 with the configured local Ollama model."""
-    model = os.environ.get("LLM2_MODEL", "qwen2.5:1.5b")
+    """Compose LLM 2 with its model selected through the environment."""
+    model = _required_model_name("LLM2_MODEL")
     client = OllamaClient(
         base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
         model=model,
