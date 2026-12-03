@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORIES, choiceImage, choiceKeywords, mergeKeywords, type CategoryId, type Choice, type Choices } from '../data/triggeredChoices';
-import { Icon } from '../components/Icon';
 import { WidgetLayout } from '../components/WidgetLayout';
 import { SourceBubble } from '../components/SourceBubble';
 import { useLiveMoodboard } from '../hooks/useLiveMoodboard';
@@ -68,14 +67,14 @@ export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: ()
     onBack();
   }
   return <>
-    <WidgetLayout label="Moodboard en direct" headerAction={<div className="studio-header-actions"><button type="button" className="back-button studio-present" onClick={brief.share}><Icon name={brief.copied ? "check" : "share"} size={15} /> {brief.copied ? "Lien copié" : "Partager la vue client"}</button><button type="button" className="back-button" onClick={back}><Icon name="arrow-left" size={14} /> Préparation</button></div>}
+    <WidgetLayout label="Moodboard en direct" headerAction={<div className="studio-header-actions"><button type="button" className="back-button studio-present" onClick={brief.share}>{brief.copied ? "Lien copié" : "Partager la vue"}</button><button type="button" className="back-button" onClick={back}>Acceuil</button></div>}
       footer={<MeetingActions status={board.status} copied={brief.copied} manualLink={brief.manualLink} message={brief.message} onStart={start} onPause={board.togglePause} onFinish={finish} onModify={() => { closeBubble(); board.reopen(); }} onShare={brief.share} onExport={brief.exportBrief} />}>
       <div className="client-strip" aria-label="Client du rendez-vous">
         <div className="client-strip-main"><div className="client-strip-top"><strong>{client.company || 'Client sans nom'}</strong>{client.sector && <span className="client-sector">{SECTOR_LABELS[client.sector]}</span>}</div><span>{[client.contactName, client.contactRole].filter(Boolean).join(' · ') || 'Interlocuteur non renseigné'}</span></div>
       </div>
       <div className="widget-scroll studio-workspace">
-        <div className="studio-listen"><div className="studio-kicker">01 / LA CONVERSATION</div><h2>À votre écoute.</h2><ListeningPanel board={board} onOpenSource={openSource} />
-          {canLaunch && (available.length > 0 || request) && <section className="studio-choice-cue" aria-label="Choix à proposer"><div className="studio-kicker">Moments de choix</div><p role="status">{request ? `Chez le client : ${CATEGORIES.find(category => category.id === request.categoryId)?.title}` : 'Une piste à explorer ensemble.'}</p><div className="studio-choice-actions">{available.map(id => <button key={id} type="button" className="studio-choice-launch" disabled={!!request} onClick={() => launchChoice(id)}>{CATEGORIES.find(category => category.id === id)?.title}<span aria-hidden="true">↗</span></button>)}</div></section>}
+        <div className="studio-listen"><h2 className="ac-h2-mixed"><span className="ac-h2-mixed__sans"></span><span className="ac-h2-mixed__serif"></span></h2><ListeningPanel board={board} onOpenSource={openSource} />
+          {canLaunch && (available.length > 0 || request) && <section className="studio-choice-cue" aria-label="Choix à proposer"><div className="studio-kicker">Moments de choix</div><p role="status">{request ? `Chez le client : ${CATEGORIES.find(category => category.id === request.categoryId)?.title}` : 'Une piste à explorer ensemble.'}</p><div className="studio-choice-actions">{available.map(id => <button key={id} type="button" className="studio-choice-launch" disabled={!!request} onClick={() => launchChoice(id)}>{CATEGORIES.find(category => category.id === id)?.title}</button>)}</div></section>}
         </div>
         <div className="studio-results">
           <CreativeResults keywords={keywords} images={images} status={board.status} onRemove={remove} onOpenSource={openSource} />

@@ -1,11 +1,14 @@
 import { useState, type ReactNode, type CSSProperties } from 'react';
+import { CropMarks } from './CropMarks';
 import { Brand } from './Brand';
 import type { MoodboardImage, ShareSnapshot } from '../types/moodboard';
 import { OriginBadge } from './OriginBadge';
-import { Atmosphere, PaletteSwatches } from '../features/experience/Atmosphere';
-import { DEFAULT_PALETTE } from '../features/experience/palette';
 import type { Palette } from '../features/experience/palette';
 import { usePalette } from '../features/experience/usePalette';
+import { PaletteSwatches } from '../features/experience/Atmosphere';
+
+// The unfilled sphere uses the kit's cool tones; image-derived colors remain untouched.
+const KIT_IDLE_PALETTE: Palette = ['#aebbd7', '#dce4f2', '#667baf'];
 
 function ClientImage({ image, onOpen, staticView }: { image: MoodboardImage; onOpen?: () => void; staticView: boolean }) {
   const [loaded, setLoaded] = useState(false);
@@ -14,7 +17,7 @@ function ClientImage({ image, onOpen, staticView }: { image: MoodboardImage; onO
     <div className="image-shade"/><span className="scent-sweep" aria-hidden="true"/>
     <span className="client-image-badge"><OriginBadge origin={image.origin} compact /></span>
     <figcaption><span>{image.category}</span><strong>{image.title}</strong></figcaption>
-    {onOpen && <button className="client-image-open" type="button" onClick={onOpen} aria-label={`Explorer ${image.title}`}><span aria-hidden="true">↗</span></button>}
+    {onOpen && <button className="client-image-open" type="button" onClick={onOpen} aria-label={`Explorer ${image.title}`}><span>Explorer</span></button>}
   </figure>;
 }
 
@@ -28,28 +31,26 @@ function SensoryEmblem({ palette }: { palette: Palette }) {
 }
 
 /** Spacious composition for the downloadable, printable HTML brief. */
-export function ClientComposition({ snapshot, logoSrc, palette = DEFAULT_PALETTE }: { snapshot: ShareSnapshot | null; logoSrc?: string; palette?: Palette }) {
+export function ClientComposition({ snapshot, logoSrc, palette = KIT_IDLE_PALETTE }: { snapshot: ShareSnapshot | null; logoSrc?: string; palette?: Palette }) {
   const images = snapshot?.images ?? [];
   const finished = !!snapshot && (!snapshot.status || snapshot.status === 'finished');
   const hasContent = !!(images.length || snapshot?.keywords.length || snapshot?.insights.length);
-  return <div className={`client-page sensory-page ${finished ? 'is-revealed' : ''} is-static`}>
-    <Atmosphere palette={palette}/>{finished && <div className="reveal-curtain" aria-hidden="true"/>}
+  return <div className={`client-page sensory-page ac-app ${finished ? 'is-revealed' : ''} is-static`}>
+    {finished && <div className="reveal-curtain" aria-hidden="true"/>}
     <div className="client-inner sensory-inner">
-      <header className="client-header"><Brand compact logoSrc={logoSrc}/><div className="client-header-right">{snapshot?.company && <span className="client-company">{snapshot.company}</span>}</div></header>
+      <header className="client-header ac-nav ac-marks ac-marks--nav"><CropMarks/><Brand compact logoSrc={logoSrc}/><div className="client-header-right">{snapshot?.company && <span className="client-company">{snapshot.company}</span>}</div></header>
       <section className="sensory-hero" aria-labelledby="sensory-title">
         <div className="sensory-hero-copy" key={finished ? 'reveal' : 'live'}>
-          <div className="studio-kicker"><span className="sensory-dot"/> LA RÉVÉLATION</div>
           <h1 id="sensory-title">Votre univers,<br/><em>révélé.</em></h1>
           <p>Des mots, des nuances et des matières. Voici les inspirations retenues ensemble.</p>
-          <PaletteSwatches palette={palette}/>
         </div>
-        <SensoryEmblem palette={palette}/>
+        <SensoryEmblem palette={images.length ? palette : KIT_IDLE_PALETTE}/>
       </section>
-      {snapshot && !hasContent && <section className="sensory-wait"><span className="studio-kicker">{finished ? 'FIN DE L’EXPLORATION' : 'LE PREMIER SOUFFLE'}</span><h2>{finished ? 'Aucune inspiration reçue pour le moment.' : 'Tout commence par une conversation.'}</h2><p>{finished ? 'Les résultats encore en cours pourront rejoindre cette composition.' : 'Les inspirations apparaîtront ici au fil de vos échanges.'}</p></section>}
+      {snapshot && !hasContent && <section className="sensory-wait"><span className="studio-kicker">{finished ? 'Fin de l’exploration' : 'Le premier souffle'}</span><h2>{finished ? 'Aucune inspiration reçue pour le moment.' : 'Tout commence par une conversation.'}</h2><p>{finished ? 'Les résultats encore en cours pourront rejoindre cette composition.' : 'Les inspirations apparaîtront ici au fil de vos échanges.'}</p></section>}
       {snapshot && hasContent && <>
-        {images.length > 0 && <section className="sensory-gallery" aria-labelledby="c-board"><div className="sensory-section-head"><div><div className="studio-kicker">01 / LES MATIÈRES DE VOTRE IMAGINAIRE</div><h2 id="c-board">Un monde d’inspirations.</h2></div><span className="sensory-count" aria-live="polite">{String(images.length).padStart(2, '0')} VISUELS</span></div><div className="client-board">{images.map(image => <ClientImage key={image.id} image={image} staticView={true}/>)}</div></section>}
-        {snapshot.keywords.length > 0 && <section className="sensory-values" aria-labelledby="c-values"><div className="studio-kicker">02 / VOS INTENTIONS</div><h2 id="c-values">Les mots qui restent.</h2><ul className="client-chips">{snapshot.keywords.map(keyword => <li key={keyword.text} className="client-chip"><span>{keyword.text}</span><OriginBadge origin={keyword.origin}/></li>)}</ul></section>}
-        {snapshot.insights.length > 0 && <section className="sensory-ideas" aria-labelledby="c-ideas"><div className="studio-kicker">03 / LE FIL CRÉATIF</div><h2 id="c-ideas">Ce que nous avons entendu.</h2><ul className="client-ideas">{snapshot.insights.map((insight, i) => <li key={`${i}:${insight.text}`} className="client-idea"><OriginBadge origin={insight.origin}/><p>{insight.text}</p></li>)}</ul></section>}
+        {images.length > 0 && <section className="sensory-gallery" aria-labelledby="c-board"><div className="sensory-section-head"><div><h2 id="c-board">Un monde d’inspirations.</h2></div><span className="sensory-count" aria-live="polite">{String(images.length).padStart(2, '0')} visuels</span></div><div className="client-board">{images.map(image => <ClientImage key={image.id} image={image} staticView={true}/>)}</div></section>}
+        {snapshot.keywords.length > 0 && <section className="sensory-values" aria-labelledby="c-values"><h2 id="c-values">Les mots qui restent.</h2><ul className="client-chips">{snapshot.keywords.map(keyword => <li key={keyword.text} className="client-chip"><span>{keyword.text}</span><OriginBadge origin={keyword.origin}/></li>)}</ul></section>}
+        {snapshot.insights.length > 0 && <section className="sensory-ideas" aria-labelledby="c-ideas"><h2 id="c-ideas">Ce que nous avons entendu.</h2><ul className="client-ideas">{snapshot.insights.map((insight, i) => <li key={`${i}:${insight.text}`} className="client-idea"><OriginBadge origin={insight.origin}/><p>{insight.text}</p></li>)}</ul></section>}
       </>}
       <footer className="client-legend"><span>Accordel — Imaginé ensemble, inspiré par vous.</span>{hasContent && <><span><OriginBadge origin="client"/> vos mots</span><span><OriginBadge origin="interpretation"/> notre lecture</span><span><OriginBadge origin="selection"/> choix interactifs</span></>}</footer>
     </div>
@@ -73,27 +74,35 @@ function LiveComposition({ snapshot, logoSrc, palette, onOpen, onFullscreen, cho
   const insights = snapshot?.insights ?? [];
   const finished = snapshot?.status === 'finished';
   const active = connected && snapshot?.status === 'running';
+  const orbPalette = images.length ? palette : KIT_IDLE_PALETTE;
   const statusLabel = finished ? 'Composition finale' : !connected ? 'En attente de l’atelier' : active ? 'En direct' : snapshot?.status === 'paused' ? 'En pause' : 'Atelier prêt';
-  return <div className={`client-page sensory-page client-live ${finished ? 'is-revealed' : ''}`}>
-    <Atmosphere palette={palette}/>{finished && <div className="reveal-curtain" aria-hidden="true"/>}
+  return <div className={`client-page sensory-page ac-app client-live ${finished ? 'is-revealed' : ''}`}>
+    {finished && <div className="reveal-curtain" aria-hidden="true"/>}
     <div className="client-live-inner">
-      <header className="client-live-header">
+      <header className="client-live-header ac-nav ac-marks ac-marks--nav"><CropMarks/>
         <div className="client-live-identity"><Brand compact logoSrc={logoSrc}/>{snapshot?.company && <span className="client-live-company">{snapshot.company}</span>}</div>
         <div className="client-live-controls">
           <span className="client-live-status" role="status" data-active={active}><i aria-hidden="true"/>{statusLabel}</span>
           {microphone}
-          <button className="client-live-fullscreen" onClick={onFullscreen} type="button" aria-label="Basculer en plein écran" title="Plein écran"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
+          <button className="client-live-fullscreen" onClick={onFullscreen} type="button" aria-label="Basculer en plein écran" title="Plein écran">Plein écran</button>
         </div>
       </header>
       <main className="client-live-layout" aria-label="Composition créative">
         <section className="client-live-gallery" aria-labelledby="live-board-title">
-          <div className="client-live-section-head"><h1 id="live-board-title">Moodboard</h1><span className="client-live-count" aria-live="polite">{images.length} {images.length === 1 ? 'visuel' : 'visuels'}</span></div>
+          <div className="client-live-section-head"><h1 id="live-board-title"><span>Votre univers,</span><em>en images.</em></h1><span className="client-live-count" aria-live="polite">{images.length} {images.length === 1 ? 'visuel' : 'visuels'}</span></div>
           <div className="client-live-gallery-scroll" tabIndex={0} role="region" aria-label="Visuels, les plus récents en premier">
-            {images.length ? <div className="client-board">{[...images].reverse().map(image => <ClientImage key={image.id} image={image} staticView={false} onOpen={() => onOpen(image)}/>)}</div> : <div className="client-live-empty"><span className="client-live-empty-mark" aria-hidden="true">✳</span><p>{finished ? 'Aucun visuel retenu.' : 'Vos inspirations apparaîtront ici.'}</p></div>}
+            {images.length ? <div className="client-board">{[...images].reverse().map(image => <ClientImage key={image.id} image={image} staticView={false} onOpen={() => onOpen(image)}/>)}</div> : <div className="client-live-empty"><p>{finished ? 'Aucun visuel retenu.' : 'Vos inspirations apparaîtront ici.'}</p></div>}
           </div>
         </section>
         <aside className="client-live-aside" aria-label="Votre univers créatif">
-          <div className="client-live-orb"><SensoryEmblem palette={palette}/><PaletteSwatches palette={palette}/></div>
+          <div className="client-live-orb" style={{
+            '--orb-panel-a': orbPalette[0],
+            '--orb-panel-b': orbPalette[1],
+            '--orb-panel-c': orbPalette[2],
+          } as CSSProperties}>
+            <SensoryEmblem palette={orbPalette}/>
+            <PaletteSwatches palette={orbPalette}/>
+          </div>
           <section className="client-live-words" aria-labelledby="live-words-title">
             <div className="client-live-section-head"><h2 id="live-words-title">Vos mots</h2><span className="client-live-count">{keywords.length}</span></div>
             <div className="client-live-text-scroll" tabIndex={0} role="region" aria-label="Mots et intentions">
@@ -125,6 +134,6 @@ export function ClientView({ snapshot, logoSrc, choicesPanel, microphone, connec
 
 function ImageDetail({ image, onClose }: { image: MoodboardImage; onClose: () => void }) {
   return <dialog aria-label={image.title} className="sensory-detail" ref={node => { if (node && !node.open) node.showModal(); }} onCancel={event => {event.preventDefault(); onClose();}} onClick={event => {if (event.target === event.currentTarget) onClose();}}>
-    <div className="sensory-detail-inner"><button autoFocus type="button" className="sensory-close" onClick={onClose} aria-label="Fermer">×</button><img crossOrigin="anonymous" src={image.src} alt={image.alt}/><div><div className="studio-kicker">{image.category}</div><h2>{image.title}</h2><OriginBadge origin={image.origin}/></div></div>
+    <div className="sensory-detail-inner"><button autoFocus type="button" className="sensory-close" onClick={onClose} aria-label="Fermer">Fermer</button><img crossOrigin="anonymous" src={image.src} alt={image.alt}/><div><div className="studio-kicker">{image.category}</div><h2>{image.title}</h2><OriginBadge origin={image.origin}/></div></div>
   </dialog>;
 }

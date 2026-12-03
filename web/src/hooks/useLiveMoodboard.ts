@@ -14,7 +14,7 @@ import type {
 } from '../types/moodboard';
 
 const WAITING: InsightState = {
-  text: 'Les intentions apparaîtront après réception d’une analyse du serveur.',
+  text: '',
   origin: null,
   sources: [],
 };
