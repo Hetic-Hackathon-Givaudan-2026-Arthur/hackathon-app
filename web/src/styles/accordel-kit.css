@@ -1,0 +1,965 @@
+/* ==========================================================================
+   ACCORDEL — Design system v2 (DA premium, bleu Klein)
+   Source de vérité visuelle : reference/*.html (identiques au canvas Design).
+   Toutes les classes sont préfixées « ac- » pour ne rien casser dans l'existant.
+   Ce fichier ne change que l'affichage : aucune logique, aucun comportement.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap');
+
+/* --------------------------------------------------------------------------
+   1. TOKENS
+   -------------------------------------------------------------------------- */
+:root {
+  /* Polices : chacune a UN rôle */
+  --ac-serif:
+    Newsreader, Georgia, serif; /* inspirer : titres, mots du client, noms de photos */
+  --ac-sans:
+    'Instrument Sans', system-ui, sans-serif; /* informer : interface, boutons, fiches */
+  --ac-mono:
+    'IBM Plex Mono', ui-monospace, monospace; /* compter : heures, durées, dates */
+
+  /* Couleurs */
+  --ac-bg: #ffffff;
+  --ac-grid: #e9ecf4; /* traits du quadrillage de fond */
+  --ac-line: #e1e5f0; /* bordure 1 px : cartes, panneaux, nav, polaroids */
+  --ac-line-soft: #eceff6; /* séparateurs internes d'une liste */
+  --ac-ink: #141833; /* TOUS les textes */
+  --ac-klein: #2b3fe0; /* bouton principal, cadre de sélection, repères de coupe, cases cochées */
+  --ac-klein-hover: #1f30b8;
+  --ac-pale: #e9ecff; /* bouton secondaire */
+  --ac-pale-hover: #d9dfff;
+  --ac-vermilion: #e0533d; /* point « en cours », bordure d'alerte — jamais du texte */
+  --ac-amber: #c7701c; /* point « compris » (déduit) — jamais du texte */
+  --ac-meet: #e9ecf4; /* maquettes uniquement : zone de la fenêtre de visio */
+
+  /* Ombres */
+  --ac-shadow-panel:
+    0 1px 2px rgba(20, 24, 51, 0.05), 0 28px 56px -28px rgba(20, 24, 51, 0.2);
+  --ac-shadow-action: 0 14px 28px -14px rgba(43, 63, 224, 0.5);
+  --ac-shadow-lift: 0 26px 44px -22px rgba(43, 63, 224, 0.3);
+  --ac-shadow-lift-sm: 0 22px 36px -18px rgba(43, 63, 224, 0.3);
+
+  /* Mise en page */
+  --ac-grid-cell: 160px;
+  --ac-page-x: 40px; /* marge gauche/droite de toutes les pages */
+  --ac-video-safe: 464px; /* largeur réservée à droite pour la fenêtre Meet/Teams (400 + 24 + 40) */
+
+  /* Mouvement */
+  --ac-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* --------------------------------------------------------------------------
+   2. PAGE : fond blanc quadrillé (cases 160 px, traits 1 px)
+   -------------------------------------------------------------------------- */
+.ac-app {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  font-family: var(--ac-sans);
+  font-weight: 500;
+  line-height: normal;
+  color: var(--ac-ink);
+  background-color: var(--ac-bg);
+  background-image:
+    linear-gradient(to right, var(--ac-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ac-grid) 1px, transparent 1px);
+  background-size: var(--ac-grid-cell) var(--ac-grid-cell);
+  background-position: -1px -1px;
+  -webkit-font-smoothing: antialiased;
+}
+.ac-app *,
+.ac-app *::before,
+.ac-app *::after {
+  box-sizing: border-box;
+}
+.ac-app h1,
+.ac-app h2,
+.ac-app h3,
+.ac-app p,
+.ac-app dl,
+.ac-app dd,
+.ac-app figure,
+.ac-app blockquote {
+  margin: 0;
+}
+.ac-app ul,
+.ac-app ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ac-app a {
+  color: var(--ac-ink);
+}
+
+/* --------------------------------------------------------------------------
+   3. NAVIGATION : barre blanche fine, 4 repères de coupe encre
+   -------------------------------------------------------------------------- */
+.ac-nav-wrap {
+  padding: 22px var(--ac-page-x) 0;
+}
+.ac-nav {
+  position: relative;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  background: var(--ac-bg);
+  border: 1px solid var(--ac-line);
+  border-radius: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ac-nav__group {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+.ac-nav__group--end {
+  gap: 16px;
+}
+.ac-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ac-brand img {
+  width: 42px;
+  height: 40px;
+  object-fit: contain;
+}
+.ac-brand__name {
+  font: 500 30px/1 var(--ac-serif);
+  letter-spacing: -0.01em;
+}
+.ac-nav__context {
+  font: 400 20px var(--ac-serif);
+} /* « Atelier Verdelune », « Pour Atelier Verdelune » */
+.ac-nav__date {
+  font: 400 15px var(--ac-mono);
+}
+
+.ac-navlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font: 600 16px var(--ac-sans);
+  color: var(--ac-ink);
+  text-decoration: none;
+  text-underline-offset: 5px;
+}
+.ac-navlink:hover,
+.ac-navlink[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   4. REPÈRES DE COUPE (motif signature)
+   Usage : élément en .ac-marks + 4 <i class="ac-mark" aria-hidden="true"></i> en premiers enfants.
+   -------------------------------------------------------------------------- */
+.ac-marks {
+  position: relative;
+}
+.ac-mark {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid var(--ac-klein);
+  pointer-events: none;
+}
+.ac-mark:nth-of-type(1) {
+  top: -9px;
+  left: -9px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+.ac-mark:nth-of-type(2) {
+  top: -9px;
+  right: -9px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+.ac-mark:nth-of-type(3) {
+  bottom: -9px;
+  left: -9px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+.ac-mark:nth-of-type(4) {
+  bottom: -9px;
+  right: -9px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+/* variantes de taille et de couleur */
+.ac-marks--nav > .ac-mark {
+  width: 10px;
+  height: 10px;
+  border-color: var(--ac-ink);
+}
+.ac-marks--nav > .ac-mark:nth-of-type(1) {
+  top: -6px;
+  left: -6px;
+}
+.ac-marks--nav > .ac-mark:nth-of-type(2) {
+  top: -6px;
+  right: -6px;
+}
+.ac-marks--nav > .ac-mark:nth-of-type(3) {
+  bottom: -6px;
+  left: -6px;
+}
+.ac-marks--nav > .ac-mark:nth-of-type(4) {
+  bottom: -6px;
+  right: -6px;
+}
+.ac-marks--stage > .ac-mark {
+  width: 16px;
+  height: 16px;
+  border-color: var(--ac-ink);
+}
+.ac-marks--stage > .ac-mark:nth-of-type(1) {
+  top: -10px;
+  left: -10px;
+}
+.ac-marks--stage > .ac-mark:nth-of-type(2) {
+  top: -10px;
+  right: -10px;
+}
+.ac-marks--stage > .ac-mark:nth-of-type(3) {
+  bottom: -10px;
+  left: -10px;
+}
+.ac-marks--stage > .ac-mark:nth-of-type(4) {
+  bottom: -10px;
+  right: -10px;
+}
+.ac-marks--quote > .ac-mark {
+  width: 12px;
+  height: 12px;
+}
+.ac-marks--quote > .ac-mark:nth-of-type(1) {
+  top: -8px;
+  left: -8px;
+}
+.ac-marks--quote > .ac-mark:nth-of-type(2) {
+  top: -8px;
+  right: -8px;
+}
+.ac-marks--quote > .ac-mark:nth-of-type(3) {
+  bottom: -8px;
+  left: -8px;
+}
+.ac-marks--quote > .ac-mark:nth-of-type(4) {
+  bottom: -8px;
+  right: -8px;
+}
+
+/* --------------------------------------------------------------------------
+   5. TYPOGRAPHIE
+   -------------------------------------------------------------------------- */
+/* Titre mixte : <h1 class="ac-headline"><span class="ac-headline__sans">…,</span><span class="ac-headline__serif">….</span></h1> */
+.ac-headline {
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  animation: ac-rise 0.7s var(--ac-ease) both;
+}
+.ac-headline__sans {
+  display: block;
+  font: 600 76px/0.98 var(--ac-sans);
+}
+.ac-headline__serif {
+  display: block;
+  font: italic 300 82px/0.98 var(--ac-serif);
+  letter-spacing: -0.02em;
+}
+.ac-headline--l .ac-headline__sans {
+  font-size: 60px;
+}
+.ac-headline--l .ac-headline__serif {
+  font-size: 66px;
+} /* vue client */
+.ac-headline--m .ac-headline__sans {
+  font-size: 44px;
+}
+.ac-headline--m .ac-headline__serif {
+  font-size: 50px;
+} /* panneau central */
+.ac-headline-wrap {
+  position: relative;
+  display: inline-block;
+  align-self: flex-start;
+}
+
+/* Titre de colonne (vue commerciale) */
+.ac-h2-mixed {
+  line-height: 1;
+}
+.ac-h2-mixed__sans {
+  display: block;
+  font: 600 30px/1 var(--ac-sans);
+  letter-spacing: -0.02em;
+}
+.ac-h2-mixed__serif {
+  display: block;
+  font: italic 300 36px/1 var(--ac-serif);
+}
+
+.ac-h3 {
+  font: 600 20px var(--ac-sans);
+}
+.ac-time {
+  font: 500 17px var(--ac-mono);
+}
+.ac-time--s {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* Petit éclat décoratif à côté d'un titre (SVG fourni dans les pages de référence) */
+.ac-sparkle {
+  position: absolute;
+  width: 60px;
+  height: 30px;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. BOUTONS : pleins, sans contour, sans icône, sur UNE ligne
+   -------------------------------------------------------------------------- */
+.ac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  height: 52px;
+  padding: 0 30px;
+  border: 0;
+  outline: 0;
+  border-radius: 8px;
+  font: 600 16px/1 var(--ac-sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.ac-btn--primary {
+  background: var(--ac-klein);
+  color: #fff;
+  box-shadow: var(--ac-shadow-action);
+}
+.ac-btn--primary:hover,
+.ac-btn--primary:focus-visible {
+  background: var(--ac-klein-hover);
+}
+.ac-btn--secondary {
+  background: var(--ac-pale);
+  color: var(--ac-ink);
+}
+.ac-btn--secondary:hover,
+.ac-btn--secondary:focus-visible {
+  background: var(--ac-pale-hover);
+}
+.ac-btn:disabled {
+  background: #f1f2f7;
+  color: #5f6478;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.ac-btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Barre d'actions : TOUJOURS en bas à gauche, s'arrête avant la fenêtre de visio */
+.ac-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  padding: 24px var(--ac-page-x);
+  padding-right: var(--ac-video-safe);
+}
+
+/* Case d'accord, posée dans la barre d'actions */
+.ac-consent {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 52px;
+  padding: 0 20px;
+  background: var(--ac-bg);
+  border: 1px solid var(--ac-line);
+  border-radius: 8px;
+  font: 600 16px/1 var(--ac-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ac-consent input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ac-klein);
+}
+
+/* --------------------------------------------------------------------------
+   7. MISE EN PAGE DES ÉCRANS
+   -------------------------------------------------------------------------- */
+.ac-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 48px var(--ac-page-x) 120px; /* 120 px en bas : rien ne reste caché sous la barre d'actions en fin de défilement */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  align-items: flex-start;
+}
+.ac-main--session {
+  padding-top: 36px;
+  gap: 36px;
+}
+.ac-main--client {
+  max-width: none;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  padding-top: 44px;
+  padding-right: var(--ac-video-safe);
+  gap: 34px;
+}
+
+.ac-col-main {
+  flex: 999 1 600px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+} /* accueil : agenda */
+.ac-col-side {
+  flex: 1 1 360px;
+  max-width: 420px;
+  min-width: 0;
+} /* accueil : fiche */
+.ac-col-talk {
+  flex: 1 1 330px;
+  max-width: 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+} /* session : conversation */
+.ac-col-stage {
+  flex: 999 1 560px;
+  min-width: 0;
+} /* session : panneau central */
+.ac-col-status {
+  flex: 0 1 330px;
+  min-width: 0;
+} /* session : compris jusqu'ici */
+
+/* --------------------------------------------------------------------------
+   8. SURFACES
+   -------------------------------------------------------------------------- */
+.ac-panel {
+  background: var(--ac-bg);
+  border: 1px solid var(--ac-line);
+  border-radius: 16px;
+  box-shadow: var(--ac-shadow-panel);
+}
+
+/* Panneau central de la vue commerciale */
+.ac-stage {
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* Fiche client (accueil) */
+.ac-fiche {
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: ac-rise 0.7s var(--ac-ease) 420ms both;
+}
+.ac-fiche__time {
+  font: 400 15px var(--ac-mono);
+}
+.ac-fiche__title {
+  font: 400 40px/1.05 var(--ac-serif);
+  letter-spacing: -0.015em;
+}
+.ac-fiche__title em {
+  font-weight: 300;
+}
+.ac-dl {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px 16px;
+  font-size: 17px;
+}
+.ac-dl dt {
+  font-weight: 600;
+}
+.ac-dl dd {
+  font-weight: 500;
+}
+
+/* Agenda */
+.ac-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+}
+.ac-agenda > li {
+  animation: ac-rise 0.6s var(--ac-ease) both;
+}
+.ac-agenda > li:nth-child(1) {
+  animation-delay: 250ms;
+}
+.ac-agenda > li:nth-child(2) {
+  animation-delay: 340ms;
+}
+.ac-agenda > li:nth-child(3) {
+  animation-delay: 430ms;
+}
+.ac-agenda > li:nth-child(4) {
+  animation-delay: 520ms;
+}
+.ac-agenda > li:nth-child(5) {
+  animation-delay: 610ms;
+}
+.ac-agenda > li:nth-child(6) {
+  animation-delay: 700ms;
+}
+
+.ac-appt {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  background: var(--ac-bg);
+  color: var(--ac-ink);
+  border: 1px solid var(--ac-line);
+  border-radius: 6px;
+  font-family: var(--ac-sans);
+  cursor: pointer;
+}
+.ac-appt__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ac-appt__client {
+  font: 400 28px var(--ac-serif);
+  letter-spacing: -0.01em;
+}
+.ac-appt__contact {
+  font: 500 16px var(--ac-sans);
+}
+
+/* ÉTAT CHOISI : reste blanc, cadre bleu 2 px, se soulève, repères de coupe */
+.ac-appt[aria-pressed='true'],
+.ac-appt.is-selected {
+  border: 2px solid var(--ac-klein);
+  box-shadow: var(--ac-shadow-lift);
+}
+
+/* --------------------------------------------------------------------------
+   9. CONVERSATION (vue commerciale)
+   -------------------------------------------------------------------------- */
+.ac-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ac-transcript > li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.ac-transcript__text {
+  font: italic 400 18px/1.35 var(--ac-serif);
+}
+
+/* Dernière phrase du client, en grand, qui s'écrit */
+.ac-live-quote {
+  padding: 22px 24px;
+}
+.ac-live-quote .ac-time {
+  display: block;
+  margin-bottom: 8px;
+}
+.ac-live-quote__text {
+  font: italic 400 28px/1.25 var(--ac-serif);
+  animation: ac-write 2.4s steps(40, end) 300ms both;
+}
+.ac-highlight {
+  text-decoration: underline;
+  text-decoration-color: var(--ac-klein);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+/* Citations (vue client) */
+.ac-quote {
+  font: italic 400 24px/1.3 var(--ac-serif);
+}
+
+/* --------------------------------------------------------------------------
+   10. STATUTS : un point + un mot, jamais la couleur seule
+   -------------------------------------------------------------------------- */
+.ac-status {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font: 600 16px var(--ac-sans);
+  white-space: nowrap;
+}
+.ac-status::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ac-klein);
+  flex-shrink: 0;
+}
+.ac-status--said::before {
+  background: var(--ac-klein);
+} /* Dit */
+.ac-status--understood::before {
+  background: var(--ac-amber);
+} /* Compris (déduit) */
+.ac-status--missing::before {
+  background: none;
+  border: 2px solid var(--ac-ink);
+} /* Non couvert */
+.ac-status--live::before {
+  background: var(--ac-vermilion);
+  animation: ac-pulse 1.6s ease-in-out infinite;
+} /* En cours */
+
+.ac-understood {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ac-understood .ac-h3 {
+  margin-bottom: 8px;
+}
+.ac-understood__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 50px;
+  border-top: 1px solid var(--ac-line-soft);
+}
+.ac-understood__topic {
+  font: 400 20px var(--ac-serif);
+}
+
+/* Alerte (zone blanche) */
+.ac-alert {
+  background: var(--ac-bg);
+  border: 2px solid var(--ac-vermilion);
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+.ac-alert strong {
+  display: block;
+  font: 600 18px var(--ac-sans);
+  margin-bottom: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   11. CHOIX EN PHOTO (fruits) — pas de cases à cocher, pas d'étiquettes
+   -------------------------------------------------------------------------- */
+.ac-fruits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.ac-fruits--tight {
+  gap: 12px;
+}
+.ac-fruit {
+  position: relative;
+  width: 132px;
+  padding: 8px 8px 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--ac-bg);
+  color: var(--ac-ink);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: var(--ac-shadow-panel);
+  font-family: var(--ac-sans);
+  cursor: pointer;
+  transition:
+    transform 0.25s var(--ac-ease),
+    box-shadow 0.25s var(--ac-ease);
+  animation: ac-rise 0.55s var(--ac-ease) both;
+}
+.ac-fruit:nth-child(1) {
+  animation-delay: 200ms;
+}
+.ac-fruit:nth-child(2) {
+  animation-delay: 310ms;
+}
+.ac-fruit:nth-child(3) {
+  animation-delay: 420ms;
+}
+.ac-fruit:nth-child(4) {
+  animation-delay: 530ms;
+}
+.ac-fruit:nth-child(5) {
+  animation-delay: 640ms;
+}
+.ac-fruit:nth-child(6) {
+  animation-delay: 750ms;
+}
+.ac-fruit__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 3px;
+  object-fit: cover;
+  background: #f1f2f7;
+}
+.ac-fruit__name {
+  display: block;
+  padding: 10px 2px 12px;
+  font: italic 400 18px var(--ac-serif);
+}
+.ac-fruit[aria-pressed='true'],
+.ac-fruit.is-selected {
+  border: 2px solid var(--ac-klein);
+  transform: translateY(-6px);
+  box-shadow: var(--ac-shadow-lift-sm);
+}
+
+/* --------------------------------------------------------------------------
+   12. POLAROIDS (moodboard) — format unique 4:5, cadre blanc, légère rotation
+   -------------------------------------------------------------------------- */
+.ac-moodboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+  padding: 4px 6px 8px;
+}
+.ac-polaroid {
+  --r: -2deg;
+  flex-shrink: 0;
+  width: 190px;
+  padding: 10px 10px 0;
+  background: var(--ac-bg);
+  border: 1px solid var(--ac-line);
+  box-shadow: var(--ac-shadow-panel);
+  transform: rotate(var(--r));
+  animation: ac-drop 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.ac-polaroid:nth-child(1) {
+  --r: -3deg;
+  animation-delay: 300ms;
+}
+.ac-polaroid:nth-child(2) {
+  --r: 2deg;
+  animation-delay: 440ms;
+}
+.ac-polaroid:nth-child(3) {
+  --r: -1.5deg;
+  animation-delay: 580ms;
+}
+.ac-polaroid__photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: #f1f2f7;
+}
+.ac-polaroid__caption {
+  padding: 10px 2px 14px;
+  font: italic 400 18px var(--ac-serif);
+}
+/* Variante grande (vue client) : nom écrit en blanc SUR la photo */
+.ac-polaroid--l {
+  width: 272px;
+}
+.ac-polaroid--l .ac-polaroid__caption {
+  height: 18px;
+  padding: 0;
+}
+.ac-polaroid__on-photo {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  font: italic 400 22px var(--ac-serif);
+  color: #fff;
+}
+
+/* Vue client : une citation au-dessus de la photo qu'elle a inspirée */
+.ac-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 36px;
+}
+.ac-pair {
+  flex: 1 1 250px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: ac-rise 0.7s var(--ac-ease) both;
+}
+.ac-pair:nth-child(1) {
+  animation-delay: 300ms;
+}
+.ac-pair:nth-child(2) {
+  animation-delay: 520ms;
+}
+.ac-pair:nth-child(3) {
+  animation-delay: 740ms;
+}
+.ac-pair .ac-quote {
+  min-height: 66px;
+}
+
+/* Vue client : rappel des agrumes choisis, en haut à droite (au-dessus de la zone visio) */
+.ac-client-picks {
+  position: absolute;
+  right: var(--ac-page-x);
+  top: 150px;
+  width: 340px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: ac-rise 0.7s var(--ac-ease) 1000ms both;
+}
+
+/* --------------------------------------------------------------------------
+   13. ZONE DE VISIO (maquettes uniquement — ne pas livrer en production)
+   -------------------------------------------------------------------------- */
+.ac-meet-zone {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 400px;
+  height: 250px;
+  border-radius: 14px;
+  background: var(--ac-meet);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 17px/1 var(--ac-sans);
+  z-index: 3;
+}
+
+/* --------------------------------------------------------------------------
+   14. MOUVEMENT
+   -------------------------------------------------------------------------- */
+@keyframes ac-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ac-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-28px) rotate(calc(var(--r) - 7deg)) scale(1.05);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--r));
+  }
+}
+@keyframes ac-write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes ac-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+/* L'état choisi d'un fruit doit garder son translateY après l'animation d'entrée */
+.ac-fruit[aria-pressed='true'] {
+  animation-name: ac-rise-lifted;
+}
+@keyframes ac-rise-lifted {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-app *,
+  .ac-app *::before,
+  .ac-app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   15. PETITS ÉCRANS (< 900 px) : les colonnes s'empilent
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  :root {
+    --ac-page-x: 20px;
+    --ac-video-safe: 20px;
+  }
+  .ac-headline__sans {
+    font-size: 48px;
+  }
+  .ac-headline__serif {
+    font-size: 52px;
+  }
+  .ac-client-picks {
+    position: static;
+    width: auto;
+    margin: 0 var(--ac-page-x);
+  }
+  .ac-meet-zone {
+    display: none;
+  }
+}

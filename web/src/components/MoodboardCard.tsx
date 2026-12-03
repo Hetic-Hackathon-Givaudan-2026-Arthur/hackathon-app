@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { MoodboardImage } from '../types/moodboard';
 import type { SourceTarget } from './SourceBubble';
-import { Icon } from './Icon';
 import { OriginBadge } from './OriginBadge';
 
 interface MoodboardCardProps {
@@ -56,7 +55,7 @@ export function MoodboardCard({
           onRemove(image.id);
         }}
       >
-        <Icon name="x" size={15} />
+        Retirer
       </button>
       <div className="image-caption">
         <span>{image.category}</span>

@@ -1,3 +1,4 @@
+@import './styles/accordel-kit.css';
 @import './styles/widget.css';
 @import './styles/appointments.css';
 @import './styles/provenance.css';
@@ -12,3 +13,5 @@
 @import './styles/editorial.css';
 
 @import './styles/client-live.css';
+
+@import './styles/accordel-theme.css';
