@@ -34,7 +34,7 @@ export function ListeningPanel({ board, onOpenSource }: { board: Board; onOpenSo
         {transcript || interim || commercialMic.interim ? <><span>{transcript}</span><span className="transcript-interim">{interim && `\nMicro client : ${interim}`}{commercialMic.interim && `\nMicro commercial : ${commercialMic.interim}`}</span></> : <span className="transcript-placeholder">Les paroles apparaîtront ici. Seuls les segments confirmés sont envoyés à l’IA.</span>}
       </div>
       <p className="ws-indicator" role="status"><span className={`ws-dot ws-${socketState}`} />{CONNECTION_LABELS[socketState]}</p>
-      <p className="ws-indicator">{segmentCount} segment(s) transmis ou en attente d’envoi à l’IA · Les deux micros alimentent la même session.</p>
+      <p className="ws-indicator">{segmentCount} segment(s) transmis ou en attente d’envoi à l’IA ·</p>
       {status === 'finished' && <p className="ws-indicator">Les résultats en cours peuvent encore arriver. Le dernier lot incomplet n’est pas forcé par le front.</p>}
       {error && <p className="live-error" role="alert">{error}</p>}
     </section>
