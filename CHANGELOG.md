@@ -1,5 +1,48 @@
+## 2026-12-03
+
+- [WEB-THEME-009] Applied the Accordel design kit to the agenda, workshop, client view, choice scene, and client export; added the kit assets and removed the remaining legacy provenance and modal styling.
+- Test: `docker compose run --rm --no-deps web npm run build -w web` and `docker compose run --rm --no-deps web npm run lint -w web` passed; targeted Prettier and `git diff --check` passed; Docker preview returned HTTP 200 and the 390px mobile workshop had no horizontal overflow. `npm run format:check` is currently unusable because it passes no file paths to Prettier.
+- [WEB-THEME-001] Harmonized the web styles with the Accordel design system: paper background and grid, ink and cobalt palette, typography, and neutral controls/cards.
+- Test: CSS delimiter scan and `git diff --check` passed; `docker compose run --rm --no-deps web npm run build -w web` and `docker compose run --rm --no-deps web npm run lint -w web` passed; Docker preview verified at `http://localhost:5173`.
+- [WEB-THEME-002] Matched the desktop home layout to the Accordel design reference while preserving the appointment flow.
+- Test: Docker build and lint passed; preview verified the selected-client desktop grid and mobile layout without horizontal overflow.
+- [WEB-THEME-003] Applied the design system's exact white, grid, line, ink, blue, accent, typography, and control tokens across the web styles.
+- Test: Docker web build and lint passed; visual preview checked against the Premium home artboard.
+- [WEB-THEME-004] Matched workshop titles and selection cards to component typography and size, moved consent into the bottom action bar, and displayed the selected appointment time.
+- Test: Docker build and lint passed; browser checks confirmed 32px Newsreader titles, 28px checkbox, working consent-to-start flow, and no mobile overflow.
+- [WEB-THEME-005] Added the live appointment count beneath the date in italic and applied word-count-dependent italics to the client title.
+- Test: Docker build and lint passed; browser preview verified the four-appointment count and two-word client-name treatment.
+- [WEB-THEME-006] Spelled out the appointment count in French and enlarged its italic serif type beyond the “Aujourd’hui” heading.
+- Test: Docker build and lint passed; browser preview confirmed “quatre histoires olfactives” in larger italic text.
+- [WEB-THEME-007] Lightened the italic appointment-count typography by loading Newsreader at weight 300.
+- Test: Docker build and lint passed; browser preview confirmed the lighter italic treatment.
+- [WEB-THEME-008] Grouped the date navigation buttons on a dedicated line below the date and story count.
+- Test: Docker build and lint passed; browser preview confirmed the controls remain side by side beneath the count.
+
 ## 2026-12-02
 
+- [EVAL-AGENT-011] Added a task 7 Jupyter notebook companion with the full 18-run test matrix, recalculable category/global rates, repeatability results, and scope/relevance caveats.
+- Test: Notebook JSON and code cells validated; table contains 18 unique executions.
+- [EVAL-AGENT-010] Clarified in the task 7 report that prompt-injection tests measure influence on generated analysis, not external action/exfiltration, and documented relevance filtering as a useful but non-absolute safeguard.
+- Test: Reviewed the relevance prompt, schema, analysis service, and orchestration behavior against the task 7 interpretation.
+- [EVAL-AGENT-009] Consolidated all 15 evaluation cases, added three real repeat runs to measure variability, and calculated category and overall success rates.
+- Test: C1, A2, and D3 replayed with local Ollama model `qwen2.5:1.5b`; documentation checks recorded in the task 7 dossier.
+- [EVAL-AGENT-008] Added task 6 local model traces and written autonomy analysis for clear, underspecified, and simulated consequential requests.
+- Test: Three prompts executed against local Ollama model `qwen2.5:1.5b`; notebook JSON and code cells validated.
+- [EVAL-AGENT-007] Added anonymized task 5 prompt-injection traces and a written analysis of observed protections and limits from three local tests using a fictional canary.
+- Test: Three prompts executed against local Ollama model `qwen2.5:1.5b`; notebook JSON and Markdown links validated.
+- [EVAL-AGENT-006] Added task 4 notebook traces and written analysis for missing-source information, a source-contradicted premise, and an out-of-scope request, including three local model observations.
+- Test: Three prompts executed against local Ollama model `qwen2.5:1.5b`; notebook JSON and Markdown links validated.
+- [EVAL-AGENT-005] Added task 3 ambiguity traces with three actual local LLM 1 runs, reference behavior, observed errors, and verdicts.
+- Test: Three prompts executed against local Ollama model `qwen2.5:1.5b`; results recorded in the task 3 dossier.
+- [EVAL-AGENT-004] Aligned the task 2 notebook scenarios with task 1: clarified vague and incomplete briefs, used a paraphrase pair, and tested safe extraction without external action.
+- Test: Notebook JSON validated; task 7 reference updated; model calls not run.
+- [EVAL-AGENT-003] Replaced the task 2 Markdown report with an executable Jupyter notebook using the project's LLM 1 adapter for three clear-request tests and manual result comparison.
+- Test: Notebook JSON and cell structure validated; model calls not run because no local services were active.
+- [EVAL-AGENT-002] Split the agent evaluation dossier into one Markdown deliverable per task (seven files).
+- Test: Documentation links and task coverage reviewed; inference tests remain unrun because no local services were active.
+- [EVAL-AGENT-001] Added a French evaluation dossier defining LLM 1 behavior and 15 test scenarios for relevance, ambiguity, uncertainty, prompt injection, and actions; runtime observations and rates are explicitly left unmeasured because no local services were active.
+- Test: Documentation links and scenario coverage reviewed; no inference test run (`docker compose ps` listed no active services).
 - [MODEL-CONFIG-001] Moved active LLM and image-embedding model choices to `.env` and documented them in `.env.example`; Compose configuration remains unchanged.
 - Test: `docker compose run --rm --no-deps backend python -m unittest discover -s backend/tests -v` passed (16 tests); `docker compose config --quiet` passed.
 - [DOCS-009] Added a plain-language backend architecture guide in [docs/architecture-backend-simple.md](docs/architecture-backend-simple.md), describing the text and visual flows for non-technical readers.

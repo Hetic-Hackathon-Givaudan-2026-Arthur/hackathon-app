@@ -1,23 +1,25 @@
-import { StudioBoard } from '../experience/StudioBoard';
-import { Icon } from '../../components/Icon';
 import { MoodboardCard } from '../../components/MoodboardCard';
-import { OriginBadge } from '../../components/OriginBadge';
 import type { SourceTarget } from '../../components/SourceBubble';
-import type { Keyword, MoodboardImage, MeetingStatus } from '../../types/moodboard';
+import type { MoodboardImage, MeetingStatus } from '../../types/moodboard';
+import type { ReactNode } from 'react';
 
 type OpenSource = (target: SourceTarget, anchor: HTMLElement) => void;
-/** Présente les mots-clés et les images avec leur niveau de confiance. */
-export function CreativeResults({ keywords, images, status, onRemove, onOpenSource }: { keywords: Keyword[]; images: MoodboardImage[]; status: MeetingStatus; onRemove: (id: string) => void; onOpenSource: OpenSource }) {
-  return <StudioBoard images={images} status={status}>
-    <section className="keywords-section" aria-label="Intentions créatives détectées">
-      <div className="section-heading"><span>UNIVERS DÉTECTÉ</span></div>
-      <div className="keywords">
-        {keywords.length ? keywords.map(keyword => <button key={keyword.text} type="button" className="keyword-chip" data-source-trigger onClick={event => onOpenSource({ id: `kw:${keyword.text}`, title: keyword.text, origin: keyword.origin, sources: keyword.sources, confidence: keyword.confidence }, event.currentTarget)}><span className="chip-text">{keyword.text}</span><OriginBadge origin={keyword.origin} confidence={keyword.confidence} /></button>) : <span className="keywords-placeholder">Les premières intentions se dessineront ici.</span>}
-      </div>
+/** Présente les catégories à préciser et le moodboard sous forme de panneau Accordel. */
+export function CreativeResults({ images, status, onRemove, onOpenSource, controls }: { images: MoodboardImage[]; status: MeetingStatus; onRemove: (id: string) => void; onOpenSource: OpenSource; controls: ReactNode }) {
+  return <section className="ac-col-stage ac-panel ac-stage ac-marks ac-marks--stage" aria-label="Univers créatif">
+    <i className="ac-mark" aria-hidden="true" />
+    <i className="ac-mark" aria-hidden="true" />
+    <i className="ac-mark" aria-hidden="true" />
+    <i className="ac-mark" aria-hidden="true" />
+    <div className="ac-headline-wrap">
+      <h2 className="ac-headline ac-headline--m"><span className="ac-headline__sans">L’univers qui se dessine,</span><span className="ac-headline__serif">au fil des mots.</span></h2>
+    </div>
+    {controls}
+    <section aria-label="Images du moodboard">
+      <h3 className="ac-h3">L’univers qui se dessine</h3>
+      {images.length
+        ? <div className="ac-moodboard">{images.map(image => <MoodboardCard key={image.id} image={image} onRemove={onRemove} onOpenSource={onOpenSource} />)}</div>
+        : <p className="ac-stage-empty">{status === 'idle' ? 'Votre toile est prête.' : status === 'finished' ? 'Aucun visuel reçu pour le moment.' : 'Les inspirations apparaîtront ici.'}</p>}
     </section>
-    <section className="moodboard-section" aria-label="Images du moodboard">
-      <div className="section-heading board-heading"><span>MOODBOARD</span><span className="image-count"><Icon name="layers" size={14} /> {images.length} visuel{images.length !== 1 ? 's' : ''}</span></div>
-      {images.length ? <div className="moodboard-grid">{images.map(image => <MoodboardCard key={image.id} image={image} onRemove={onRemove} onOpenSource={onOpenSource} />)}</div> : <div className="empty-board"><div className="empty-icon"><Icon name="layers" size={28} /></div><strong>{status === 'idle' ? 'Votre toile est prête' : status === 'finished' ? 'Aucun visuel reçu pour le moment' : 'Recherche des premières inspirations…'}</strong></div>}
-    </section>
-  </StudioBoard>;
+  </section>;
 }

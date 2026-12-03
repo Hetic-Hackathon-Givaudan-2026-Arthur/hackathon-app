@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORIES, choiceImage, choiceKeywords, mergeKeywords, type CategoryId, type Choice, type Choices } from '../data/triggeredChoices';
-import { Icon } from '../components/Icon';
 import { WidgetLayout } from '../components/WidgetLayout';
 import { SourceBubble } from '../components/SourceBubble';
 import { useLiveMoodboard } from '../hooks/useLiveMoodboard';
@@ -9,11 +8,11 @@ import { CreativeResults } from '../features/live/CreativeResults';
 import { MeetingActions } from '../features/live/MeetingActions';
 import { useBrief } from '../features/live/useBrief';
 import { useSourceBubble } from '../features/live/useSourceBubble';
-import { SECTOR_LABELS } from '../types/client';
 import type { ClientDraft } from '../types/client';
 import type { ChoiceRequest } from '../types/moodboard';
 import type { ResolvedChoiceAction } from '../services/liveShare';
 
+// Orchestre l’écoute et les choix du rendez-vous dans la présentation du kit Accordel.
 export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: () => void }) {
   const board = useLiveMoodboard();
   const [choices, setChoices] = useState<Choices>({});
@@ -61,31 +60,62 @@ export function PlayScreen({ client, onBack }: { client: ClientDraft; onBack: ()
     if (board.status !== 'idle' && !window.confirm('Quitter ce rendez-vous ? Les résultats non exportés seront perdus.')) return;
     onBack();
   }
+  const categoryControls = (
+    <section aria-label="Choix interactifs pour le client">
+      <h3 className="ac-h3">Choix à préciser ensemble</h3>
+      <div className="ac-fruits">
+        {CATEGORIES.map(category => {
+          const active = request?.categoryId === category.id;
+          const detected = board.triggeredCategories.includes(category.id);
+          const label = choices[category.id]?.option.label;
+          return (
+            <div className="ac-panel" key={category.id} style={{ padding: 16 }}>
+              <span className="ac-understood__topic">{category.title}</span>
+              <p>{active ? 'Scène demandée · en attente du client' : label ?? (detected ? 'Mot détecté · à lancer' : 'Disponible')}</p>
+              {active
+                ? <button className="ac-btn ac-btn--secondary" type="button" onClick={cancelRequest}>Annuler</button>
+                : <button className="ac-btn ac-btn--secondary" type="button" disabled={!canLaunch || Boolean(request)} onClick={() => launch(category.id)}>{label ? 'Modifier le choix' : 'Lancer le choix'}</button>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
   return <>
-    <WidgetLayout label="Moodboard en direct" headerAction={<div className="studio-header-actions"><button type="button" className="back-button studio-present" onClick={brief.share}><Icon name="sparkles" size={15} /> Vue client</button><button type="button" className="back-button" onClick={back}><Icon name="arrow-left" size={14} /> Préparation</button></div>}
-      footer={<MeetingActions status={board.status} shared={brief.shared} message={brief.message} onStart={board.start} onPause={board.togglePause} onFinish={finish} onModify={() => { closeBubble(); board.reopen(); }} onShare={brief.share} onExport={brief.exportBrief} />}>
-      <div className="client-strip" aria-label="Client du rendez-vous">
-        <div className="client-strip-main"><div className="client-strip-top"><strong>{client.company || 'Client sans nom'}</strong>{client.sector && <span className="client-sector">{SECTOR_LABELS[client.sector]}</span>}</div><span>{[client.contactName, client.contactRole].filter(Boolean).join(' · ') || 'Interlocuteur non renseigné'}</span></div>
-      </div>
-      <div className="widget-scroll studio-workspace">
-        <div className="studio-listen"><div className="studio-kicker">01 / LA CONVERSATION</div><h2>À votre écoute.</h2><ListeningPanel board={board} onOpenSource={openSource} /></div>
-        <div className="studio-results">
-          <section className="operator-decisions" aria-label="Pilotage des choix client">
-            <div className="studio-kicker">Choix interactifs · pilotage commercial</div>
-            <p className="operator-decision-hint">Les mots détectés signalent une opportunité. Seul votre bouton ouvre la scène sur la vue client.</p>
-            {CATEGORIES.map(category => {
-              const active = request?.categoryId === category.id;
-              const detected = board.triggeredCategories.includes(category.id);
-              return <div key={category.id} className={`operator-decision-row ${detected && !choices[category.id] && !active ? 'is-detected' : ''}`}>
-                <div className="operator-decision-copy"><strong>{category.title}</strong><span>{active ? 'Scène demandée · en attente du client' : choices[category.id]?.option.label ?? (detected ? 'Mot détecté · à lancer' : 'Disponible')}</span></div>
-                {active ? <button className="back-button" type="button" onClick={cancelRequest}>Annuler</button> : <button className="back-button studio-present" type="button" disabled={!canLaunch || Boolean(request)} onClick={() => launch(category.id)}>{choices[category.id] ? 'Modifier le choix' : 'Lancer le choix'}</button>}
-              </div>;
-            })}
-            {!brief.shared && <button className="back-button" type="button" onClick={brief.share}>Ouvrir la vue client</button>}
-          </section>
-          <CreativeResults keywords={keywords} images={images} status={board.status} onRemove={remove} onOpenSource={openSource} />
-        </div>
-      </div>
+    <WidgetLayout
+      label="Atelier en direct"
+      navContext={<><span className="ac-nav__context">{client.company || 'Rendez-vous'}</span><span className={`ac-status ${board.status === 'running' ? 'ac-status--live' : 'ac-status--missing'}`}>{board.status === 'running' ? 'En cours' : board.status === 'paused' ? 'En pause' : board.status === 'finished' ? 'Terminée' : 'En attente'}</span></>}
+      navEnd={<button type="button" className="ac-btn ac-btn--secondary" onClick={brief.share}>{brief.shared ? 'Ouvrir la vue client' : 'Partager la vue'}</button>}
+      footer={<MeetingActions status={board.status} shared={brief.shared} message={brief.message} onStart={board.start} onPause={board.togglePause} onFinish={finish} onModify={() => { closeBubble(); board.reopen(); }} onShare={brief.share} onExport={brief.exportBrief} onBack={back} />}>
+      <main className="ac-main ac-main--session" aria-label="Atelier en direct">
+        <section className="ac-col-talk">
+          <h2 className="ac-h2-mixed"><span className="ac-h2-mixed__sans">La conversation,</span><span className="ac-h2-mixed__serif">en direct.</span></h2>
+          <ListeningPanel board={board} onOpenSource={openSource} />
+        </section>
+        <CreativeResults
+          images={images}
+          status={board.status}
+          onRemove={remove}
+          onOpenSource={openSource}
+          controls={categoryControls}
+        />
+        <aside className="ac-col-status ac-panel ac-understood">
+          <h3 className="ac-h3">Compris jusqu’ici</h3>
+          {keywords.length ? keywords.map(keyword => (
+            <button
+              type="button"
+              className="ac-understood__row"
+              key={keyword.text}
+              data-source-trigger
+              onClick={event => openSource({ id: `kw:${keyword.text}`, title: keyword.text, origin: keyword.origin, sources: keyword.sources, confidence: keyword.confidence }, event.currentTarget)}
+            >
+              <span className="ac-understood__topic">{keyword.text}</span>
+              <span className={`ac-status ${keyword.origin === 'client' ? 'ac-status--said' : 'ac-status--understood'}`}>{keyword.origin === 'client' ? 'Dit' : 'Compris'}</span>
+            </button>
+          )) : <p>Les premiers sujets apparaîtront ici.</p>}
+          {board.error && <div className="ac-alert" role="alert"><strong>Écoute indisponible</strong><p>{board.error}</p></div>}
+        </aside>
+      </main>
     </WidgetLayout>
     {bubble && <SourceBubble target={bubble.target} anchor={bubble.anchor} onClose={closeBubble} />}
   </>;

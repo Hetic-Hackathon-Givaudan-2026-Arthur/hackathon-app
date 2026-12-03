@@ -6,7 +6,7 @@ import { openLiveShare } from '../services/liveShare';
 import type { ChoiceAction, LiveShareMessage } from '../services/liveShare';
 import type { ShareSnapshot } from '../types/moodboard';
 
-/** Interactive view on the same origin/browser profile. Storage is a read-only refresh cache. */
+// Synchronise la composition partagée et les choix du client avec l’atelier.
 export function ClientRoute({ shareId }: { shareId: string }) {
   const [snapshot, setSnapshot] = useState(() => readSnapshot(shareId));
   const [connected, setConnected] = useState(false);
@@ -55,10 +55,9 @@ export function ClientRoute({ shareId }: { shareId: string }) {
   const interaction = snapshot?.interaction;
   const finished = snapshot?.status === 'finished';
   const canChoose = connected && (snapshot?.status === 'running' || snapshot?.status === 'paused');
-  const choicesPanel = interaction?.ids.length && !finished ? <section className="client-decisions" aria-label="Vos choix créatifs">
-    <div className="studio-kicker">À vous de choisir</div>
-    <h2>Affinons votre univers.</h2>
-    <p className="client-decision-caption" role="status">{canChoose ? 'Votre commercial ouvre les moments de choix. Vos sélections rejoignent la composition en direct.' : 'Connexion à l’atelier en attente. Gardez l’onglet commercial ouvert dans ce même navigateur.'}</p>
+  const choicesPanel = interaction?.ids.length && !finished ? <section className="ac-panel ac-client-choice-panel" aria-label="Vos choix créatifs">
+    <h2 className="ac-h3">À vous de choisir</h2>
+    <p role="status">{canChoose ? 'Votre commercial ouvre les moments de choix. Vos sélections rejoignent la composition en direct.' : 'Connexion à l’atelier en attente. Gardez l’onglet commercial ouvert dans ce même navigateur.'}</p>
     <TriggeredChoices ids={interaction.ids} choices={interaction.choices} request={interaction.request} finished={!canChoose} onSelect={(request, choice) => send({type: 'choice', ...request, optionId: choice.option.id, fallback: choice.fallback})} onClear={request => send({type: 'choice', ...request, optionId: null})} onDismiss={request => send({type: 'choice-dismiss', ...request})}/>
   </section> : undefined;
   return <ClientView snapshot={snapshot} choicesPanel={choicesPanel || undefined} />;

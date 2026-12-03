@@ -4,26 +4,22 @@ import appointmentsCss from '../styles/appointments.css?inline';
 import provenanceCss from '../styles/provenance.css?inline';
 import clientCss from '../styles/client.css?inline';
 import refinementsCss from '../styles/refinements.css?inline';
+import accordelCss from '../styles/accordel.css?inline';
+import accordelAppCss from '../styles/accordel-app.css?inline';
 import baseCss from '../index.css?inline';
-import logoSrc from '../assets/logo-accordel.png?inline';
+import logoSrc from '../assets/accordel-icon.png?inline';
 import studioCss from '../styles/studio.css?inline';
-import { paletteFromImage } from '../features/experience/palette';
-import type { Palette } from '../features/experience/palette';
 import { ClientComposition } from '../components/ClientView';
 import type { ShareSnapshot } from '../types/moodboard';
 import { saveTextFile } from './download';
 import type { SaveOutcome } from './download';
 
 /** La page envoyée au client, figée telle qu'elle s'affiche dans l'onglet de partage (après les retraits d'images du commercial). */
-export function buildClientPageHtml(
-  snapshot: ShareSnapshot,
-  palette?: Palette,
-): string {
+export function buildClientPageHtml(snapshot: ShareSnapshot): string {
   const body = renderToStaticMarkup(
     ClientComposition({
       snapshot: { ...snapshot, status: 'finished' },
       logoSrc,
-      palette,
     }),
   );
   const title = `Brief${snapshot.company ? ` · ${snapshot.company}` : ''}`;
@@ -33,7 +29,7 @@ export function buildClientPageHtml(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title>
-<style>${baseCss}\n${[widgetCss, appointmentsCss, provenanceCss, clientCss, refinementsCss, studioCss].join('\n')}</style>
+<style>${accordelCss}\n${accordelAppCss}\n${baseCss}\n${[widgetCss, appointmentsCss, provenanceCss, clientCss, refinementsCss, studioCss].join('\n')}</style>
 </head>
 <body>
 ${body}
@@ -52,12 +48,11 @@ export function clientPageFileName(company: string): string {
   return `brief-${slug || 'client'}.html`;
 }
 
+// Exporte la composition partageable avec ses styles et images embarquées.
 export async function exportClientPage(
   snapshot: ShareSnapshot,
 ): Promise<{ fileName: string; outcome: SaveOutcome }> {
   const fileName = clientPageFileName(snapshot.company);
-  const latest = snapshot.images.at(-1);
-  const palette = latest ? await paletteFromImage(latest.src) : undefined;
   const images = await Promise.all(
     snapshot.images.map(async (image) => {
       if (!image.src.startsWith('/images/')) return image;
@@ -77,7 +72,7 @@ export async function exportClientPage(
   );
   return saveTextFile(
     fileName,
-    buildClientPageHtml({ ...snapshot, images }, palette),
+    buildClientPageHtml({ ...snapshot, images }),
     'text/html;charset=utf-8',
   ).then((outcome) => ({ fileName, outcome }));
 }

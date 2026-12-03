@@ -57,7 +57,7 @@ export function SourceBubble({ target, anchor, onClose }: SourceBubbleProps) {
   return createPortal(
     <div
       ref={ref}
-      className="source-bubble"
+      className="ac-panel ac-source-bubble"
       role="dialog"
       aria-label={`${target.title} : origine`}
       style={{
@@ -66,11 +66,11 @@ export function SourceBubble({ target, anchor, onClose }: SourceBubbleProps) {
         visibility: pos ? 'visible' : 'hidden',
       }}
     >
-      <div className="source-bubble-head">
+      <div className="ac-source-bubble-head">
         <OriginBadge origin={target.origin} confidence={target.confidence} />
         <strong>{target.title}</strong>
       </div>
-      <p className="source-bubble-lead">
+      <p className="ac-source-bubble-lead">
         {target.origin === 'selection'
           ? 'Sélection effectuée manuellement pendant le rendez-vous.'
           : target.origin === 'client'
@@ -82,9 +82,11 @@ export function SourceBubble({ target, anchor, onClose }: SourceBubbleProps) {
                 : 'Déduit par l’outil à partir de ce que le client a dit :'}
       </p>
       {target.sources.length === 0 && target.origin !== 'selection' && (
-        <p className="source-bubble-empty">Aucune citation fournie par l’IA.</p>
+        <p className="ac-source-bubble-empty">
+          Aucune citation fournie par l’IA.
+        </p>
       )}
-      <ul className="source-bubble-list">
+      <ul className="ac-source-bubble-list">
         {target.sources.map((source) => (
           <li key={source}>« {source} »</li>
         ))}

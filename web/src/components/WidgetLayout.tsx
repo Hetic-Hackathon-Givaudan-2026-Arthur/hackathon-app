@@ -1,19 +1,25 @@
 import type { ReactNode } from 'react';
 import { Brand } from './Brand';
 
-export function WidgetLayout({ label, headerAction, footer, children }: {
-  label: string; headerAction: ReactNode; footer: ReactNode; children: ReactNode;
+// Encadre l’agenda et l’atelier avec la navigation et la barre d’action Accordel.
+export function WidgetLayout({ label, navContext, navEnd, footer, children }: {
+  label: string; navContext: ReactNode; navEnd?: ReactNode; footer: ReactNode; children: ReactNode;
 }) {
   return (
-    <div className="desktop-scene">
-      <div className="ambient ambient-one" aria-hidden="true" />
-      <div className="ambient ambient-two" aria-hidden="true" />
-      <div className="ambient ambient-three" aria-hidden="true" />
-      <main className="widget" aria-label={label}>
-        <header className="widget-header"><Brand />{headerAction}</header>
-        {children}
-        <footer className="widget-footer">{footer}</footer>
-      </main>
+    <div className="ac-app">
+      <div className="ac-nav-wrap">
+        <nav className="ac-nav ac-marks ac-marks--nav" aria-label={label}>
+          <i className="ac-mark" aria-hidden="true" />
+          <i className="ac-mark" aria-hidden="true" />
+          <i className="ac-mark" aria-hidden="true" />
+          <i className="ac-mark" aria-hidden="true" />
+          <Brand />
+          <div className="ac-nav__group">{navContext}</div>
+          {navEnd && <div className="ac-nav__group ac-nav__group--end">{navEnd}</div>}
+        </nav>
+      </div>
+      {children}
+      <footer className="ac-action-bar">{footer}</footer>
     </div>
   );
 }

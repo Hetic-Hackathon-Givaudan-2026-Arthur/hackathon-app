@@ -1,22 +1,24 @@
-import { Icon } from '../../components/Icon';
 import type { MeetingStatus } from '../../types/moodboard';
 
-export function MeetingActions({ status, shared, message, onStart, onPause, onFinish, onModify, onShare, onExport }: {
+// Place les actions existantes de la session dans la barre Accordel sans changer leurs handlers.
+export function MeetingActions({ status, shared, message, onStart, onPause, onFinish, onModify, onShare, onExport, onBack }: {
   status: MeetingStatus; shared: boolean; message: string;
-  onStart: () => void; onPause: () => void; onFinish: () => void; onModify: () => void; onShare: () => void; onExport: () => void;
+  onStart: () => void; onPause: () => void; onFinish: () => void; onModify: () => void; onShare: () => void; onExport: () => void; onBack: () => void;
 }) {
   return <>
-    <div className="footer-actions">
-      {status === 'idle' ? <button type="button" className="action-button primary" onClick={onStart}><Icon name="play" size={17} /> Démarrer l’écoute</button>
+    <div className="ac-btn-row">
+      {status === 'idle' ? <button type="button" className="ac-btn ac-btn--primary" onClick={onStart}>Démarrer la session</button>
         : status === 'finished' ? <>
-          <button type="button" className="action-button primary" onClick={onShare}><Icon name="share" size={17} />{shared ? 'Ouvrir la révélation' : 'Révéler au client'}</button>
-          <button type="button" className="action-button secondary" onClick={onExport}><Icon name="download" size={17} /> Exporter</button>
-          <button type="button" className="action-button secondary" onClick={onModify}><Icon name="edit" size={15} /> Modifier</button>
+          <button type="button" className="ac-btn ac-btn--primary" onClick={onShare}>{shared ? 'Ouvrir la vue client' : 'Partager la vue'}</button>
+          <button type="button" className="ac-btn ac-btn--secondary" onClick={onExport}>Exporter le brief</button>
+          <button type="button" className="ac-btn ac-btn--secondary" onClick={onModify}>Modifier</button>
         </> : <>
-          <button type="button" className="action-button primary" onClick={onPause}><Icon name={status === 'running' ? 'pause' : 'play'} size={17} />{status === 'running' ? 'Couper le micro' : 'Reprendre'}</button>
-          <button type="button" className="action-button secondary" onClick={onFinish}><Icon name="stop" size={15} /> Terminer</button>
+          <button type="button" className="ac-btn ac-btn--primary" onClick={onFinish}>Terminer la session</button>
+          <button type="button" className="ac-btn ac-btn--secondary" onClick={onPause}>{status === 'running' ? 'Mettre en pause' : 'Reprendre l’écoute'}</button>
+          <button type="button" className="ac-btn ac-btn--secondary" onClick={onShare}>{shared ? 'Ouvrir la vue client' : 'Partager la vue'}</button>
         </>}
+      <button type="button" className="ac-btn ac-btn--secondary" onClick={onBack}>Préparation</button>
     </div>
-    {message && <p className="footer-hint" role="status">{message}</p>}
+    {message && <p role="status">{message}</p>}
   </>;
 }

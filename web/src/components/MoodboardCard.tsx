@@ -1,8 +1,5 @@
-import { useState } from 'react';
 import type { MoodboardImage } from '../types/moodboard';
 import type { SourceTarget } from './SourceBubble';
-import { Icon } from './Icon';
-import { OriginBadge } from './OriginBadge';
 
 interface MoodboardCardProps {
   image: MoodboardImage;
@@ -10,12 +7,12 @@ interface MoodboardCardProps {
   onOpenSource: (target: SourceTarget, anchor: HTMLElement) => void;
 }
 
+// Présente une inspiration en polaroid avec accès à sa provenance et au retrait.
 export function MoodboardCard({
   image,
   onRemove,
   onOpenSource,
 }: MoodboardCardProps) {
-  const [loaded, setLoaded] = useState(false);
   const target: SourceTarget = {
     id: `img:${image.id}`,
     title: image.title,
@@ -25,44 +22,20 @@ export function MoodboardCard({
   };
 
   return (
-    <article
-      className={`image-card scent-card ${loaded ? 'is-developed' : ''}`}
-      data-source-trigger
-      onClick={(event) => onOpenSource(target, event.currentTarget)}
-    >
-      <img src={image.src} alt={image.alt} loading="eager" draggable={false} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
-      <div className="image-shade" /><span className="scent-sweep" aria-hidden="true" />
+    <figure className="ac-polaroid">
       <button
-        className="origin-trigger"
+        className="ac-polaroid__source"
         type="button"
         data-source-trigger
         aria-label={`Voir l’origine de ${image.title}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpenSource(
-            target,
-            event.currentTarget.closest('article') as HTMLElement,
-          );
-        }}
+        onClick={event => onOpenSource(target, event.currentTarget)}
       >
-        <OriginBadge origin={image.origin} confidence={image.confidence} compact />
+        <img className="ac-polaroid__photo" src={image.src} alt={image.alt} loading="eager" draggable={false} />
       </button>
-      <button
-        className="image-remove"
-        type="button"
-        aria-label={`Retirer ${image.title} du moodboard`}
-        title="Retirer cette image"
-        onClick={(event) => {
-          event.stopPropagation();
-          onRemove(image.id);
-        }}
-      >
-        <Icon name="x" size={15} />
-      </button>
-      <div className="image-caption">
-        <span>{image.category}</span>
-        <strong>{image.title}</strong>
-      </div>
-    </article>
+      <figcaption className="ac-polaroid__caption">
+        <span>{image.title}</span>
+        <button className="ac-image-remove" type="button" aria-label={`Retirer ${image.title} du moodboard`} onClick={() => onRemove(image.id)}>Retirer</button>
+      </figcaption>
+    </figure>
   );
 }

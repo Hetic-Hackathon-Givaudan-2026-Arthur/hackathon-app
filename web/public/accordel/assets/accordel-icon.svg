@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="t">
+  <title id="t">Accordel</title>
+  <defs>
+    <radialGradient id="base" gradientUnits="userSpaceOnUse" cx="330.0" cy="305.0" r="355.0" fx="295.0" fy="240.0">
+      <stop offset="0" stop-color="#F0F2F4"/>
+      <stop offset="0.1" stop-color="#D3D8DE"/>
+      <stop offset="0.3" stop-color="#A3AEBD"/>
+      <stop offset="0.55" stop-color="#7C8DA6"/>
+      <stop offset="0.8" stop-color="#6D7F99"/>
+      <stop offset="1" stop-color="#56667D"/>
+    </radialGradient>
+    <radialGradient id="olive" gradientUnits="userSpaceOnUse" cx="215.0" cy="450.0" r="180.0">
+      <stop offset="0" stop-color="#66654A" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#676A5A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#6B7180" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="505.0" cy="495.0" r="105.0">
+      <stop offset="0" stop-color="#8A9BB7" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#8A9BB7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rim" gradientUnits="userSpaceOnUse" cx="362.5" cy="350.0" r="300.0">
+      <stop offset="0.75" stop-color="#4C5B73" stop-opacity="0"/>
+      <stop offset="1" stop-color="#4C5B73" stop-opacity="0.22"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .tube, .tube-back, .shine, .shine-back { fill: none; stroke-linecap: round; }
+    .tube { stroke: #86868A; stroke-width: 7; }
+    .shine { stroke: #D4D4D6; stroke-width: 2.4; }
+    .tube-back { stroke: #86868A; stroke-width: 7; }
+    .shine-back { stroke: #D4D4D6; stroke-width: 2.4; }
+  </style>
+  <!-- moitiés arrière des cercles : sous la sphère -->
+  <g>
+    <g class="ring-a"><path d="M94.4 549.0A340.0 136.0 -26 0 1 705.6 251.0" class="tube-back"/><path d="M94.4 549.0A340.0 136.0 -26 0 1 705.6 251.0" class="shine-back"/></g>
+    <g class="ring-b"><path d="M609.3 667.9A340.0 142.8 52 0 1 190.7 132.1" class="tube-back"/><path d="M609.3 667.9A340.0 142.8 52 0 1 190.7 132.1" class="shine-back"/></g>
+    <g class="ring-c"><path d="M470.7 67.4A340.0 156.4 102 0 1 329.3 732.6" class="tube-back"/><path d="M470.7 67.4A340.0 156.4 102 0 1 329.3 732.6" class="shine-back"/></g>
+  </g>
+  <!-- sphère -->
+  <g>
+    <circle cx="400" cy="400" r="250" fill="url(#base)"/>
+    <circle cx="400" cy="400" r="250" fill="url(#olive)"/>
+    <circle cx="400" cy="400" r="250" fill="url(#glow)"/>
+    <circle cx="400" cy="400" r="250" fill="url(#rim)"/>
+  </g>
+  <!-- moitiés avant des cercles : devant la sphère -->
+  <g>
+    <g class="ring-a"><path d="M705.6 251.0A340.0 136.0 -26 0 1 94.4 549.0" class="tube"/><path d="M705.6 251.0A340.0 136.0 -26 0 1 94.4 549.0" class="shine"/></g>
+    <g class="ring-b"><path d="M190.7 132.1A340.0 142.8 52 0 1 609.3 667.9" class="tube"/><path d="M190.7 132.1A340.0 142.8 52 0 1 609.3 667.9" class="shine"/></g>
+    <g class="ring-c"><path d="M329.3 732.6A340.0 156.4 102 0 1 470.7 67.4" class="tube"/><path d="M329.3 732.6A340.0 156.4 102 0 1 470.7 67.4" class="shine"/></g>
+  </g>
+</svg>

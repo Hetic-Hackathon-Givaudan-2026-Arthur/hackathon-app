@@ -1,8 +1,7 @@
 import type { Confidence, Origin } from '../types/moodboard';
 import { originLabel } from '../constants/origins';
-import { Icon } from './Icon';
 
-/** Étiquette d'origine : libellé + icône + style propres à chaque origine (jamais la couleur seule). */
+/** Affiche l’origine avec un libellé et un point de statut explicites. */
 export function OriginBadge({
   origin,
   confidence,
@@ -14,12 +13,11 @@ export function OriginBadge({
 }) {
   const label = originLabel(origin, confidence);
   return (
-    <span className={`origin-badge origin-${origin}${compact ? ' origin-compact' : ''}`} title={label} aria-label={label}>
-      <Icon
-        name={origin === 'client' ? 'quote' : origin === 'selection' ? 'check' : 'sparkles'}
-        size={11}
-        strokeWidth={2.1}
-      />
+    <span
+      className={`ac-status ${origin === 'interpretation' ? 'ac-status--understood' : 'ac-status--said'}${compact ? ' ac-origin-compact' : ''}`}
+      title={label}
+      aria-label={label}
+    >
       {label}
     </span>
   );
