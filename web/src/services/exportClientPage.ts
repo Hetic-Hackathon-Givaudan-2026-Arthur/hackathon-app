@@ -7,6 +7,8 @@ import refinementsCss from '../styles/refinements.css?inline';
 import baseCss from '../index.css?inline';
 import logoSrc from '../assets/logo-accordel.png?inline';
 import studioCss from '../styles/studio.css?inline';
+import kitCss from '../styles/accordel-kit.css?inline';
+import themeCss from '../styles/accordel-theme.css?inline';
 import { paletteFromImages } from '../features/experience/palette';
 import type { Palette } from '../features/experience/palette';
 import { ClientComposition } from '../components/ClientView';
@@ -33,7 +35,7 @@ export function buildClientPageHtml(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title>
-<style>${baseCss}\n${[widgetCss, appointmentsCss, provenanceCss, clientCss, refinementsCss, studioCss].join('\n')}</style>
+<style>${kitCss}\n${baseCss}\n${[widgetCss, appointmentsCss, provenanceCss, clientCss, refinementsCss, studioCss, themeCss].join('\n')}</style>
 </head>
 <body>
 ${body}

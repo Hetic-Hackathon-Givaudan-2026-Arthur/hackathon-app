@@ -142,9 +142,9 @@ export function makeMoodboardImage(
   return {
     id: `${analysisId}:${meta.image_id}`,
     src: `data:${mime};base64,${btoa(binary)}`,
-    title: 'Inspiration visuelle',
+    title: '',
     alt: 'Visuel proposé par le backend',
-    category: 'Inspiration',
+    category: '',
     origin: 'interpretation',
     sources: [],
   };
@@ -167,9 +167,9 @@ export function makeLinkedMoodboardImage(
   return {
     id: `${analysisId}:${meta.image_id}`,
     src,
-    title: 'Inspiration visuelle',
+    title: '',
     alt: 'Visuel proposé par le backend',
-    category: 'Inspiration',
+    category: '',
     origin: 'interpretation',
     sources: [],
   };

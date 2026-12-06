@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Icon } from '../components/Icon';
 import { WidgetLayout } from '../components/WidgetLayout';
-import { ClientDetails } from '../features/appointments/ClientDetails';
+import { ClientDetails, ClientConsent } from '../features/appointments/ClientDetails';
 import { MeetingList } from '../features/appointments/MeetingList';
 import { localDateKey } from '../features/appointments/meetingSource';
 import { useMeetings } from '../features/appointments/useMeetings';
@@ -26,20 +25,21 @@ export function HomeScreen({ draft, onChange, onStart }: HomeScreenProps) {
     onChange(emptyDraft);
     setDate(next);
   }
+  const selectedMeeting = state.status === 'ready' ? state.meetings.find(meeting => meeting.id === draft.crmId) : undefined;
+  const dateLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
   return (
-    <WidgetLayout label="Préparation du rendez-vous" headerAction={<span className="section-pill">PRÉPARATION</span>}
-      footer={<button type="button" className="action-button primary full" disabled={!selected || !draft.consent} onClick={onStart}><Icon name="play" size={17} /> Démarrer le rendez-vous</button>}>
-      <div className="widget-scroll">
-        <section className="hero">
-          <div className="hero-eyebrow">ATELIER DE CRÉATION / AGENDA</div>
-          <div className="day-nav">
-            <button type="button" className="day-arrow" aria-label="Jour précédent" onClick={() => changeDay(-1)}><Icon name="chevron-left" size={16} /></button>
-            <h1>{today ? 'Aujourd’hui' : new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date)}</h1>
-            <button type="button" className="day-arrow" aria-label="Jour suivant" onClick={() => changeDay(1)}><Icon name="chevron-right" size={16} /></button>
-          </div><p>Chaque rencontre est le début d’une histoire olfactive.</p>
+    <WidgetLayout variant="home" label="Préparation du rendez-vous" headerAction={<><span className="ac-navlink" aria-current="page">Agenda</span><span className="ac-nav__date">{dateLabel}</span></>}
+      footer={<>{selected && <ClientConsent draft={draft} onChange={onChange}/>}<button type="button" className="action-button primary" disabled={!selected || !draft.consent} onClick={onStart}>Démarrer le rendez-vous</button></>}>
+      <div className="widget-scroll ac-home-content">
+        <section className="ac-col-main">
+          <h1 className="ac-headline"><span className="ac-headline__sans">{today ? 'Aujourd’hui' : `${dateLabel},`}</span><span className="ac-headline__serif">{state.status === 'ready' && state.meetings.length === 1 ? '' : ''}</span></h1>
+          <div className="ac-btn-row">
+            <button type="button" className="ac-btn ac-btn--secondary" onClick={() => changeDay(-1)}>Jour précédent</button>
+            <button type="button" className="ac-btn ac-btn--secondary" onClick={() => changeDay(1)}>Jour suivant</button>
+          </div>
+          <MeetingList state={state} selectedId={draft.crmId} onSelect={meeting => onChange(toClientDraft(meeting))} />
         </section>
-        <MeetingList state={state} selectedId={draft.crmId} onSelect={meeting => onChange(toClientDraft(meeting))} />
-        {selected && <ClientDetails draft={draft} onChange={onChange} sourceLabel={state.sourceLabel} />}
+        {selected && <ClientDetails draft={draft} sourceLabel={state.sourceLabel} meetingTime={selectedMeeting?.meetingTime}/>}
       </div>
     </WidgetLayout>
   );

@@ -37,7 +37,7 @@ export function ClientMicrophone({ enabled, connected, send }: {
     <button className={`client-mic-button ${listening && enabled ? 'is-listening' : ''}`}
       type="button" disabled={!enabled || !supported} aria-pressed={enabled && listening} aria-label={label} title={label}
       onClick={() => { if (listening) stop(); else start(); }}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/>{!(listening && enabled) && <path d="M3 3l18 18"/>}</svg>
+      
       <span>{listening && enabled ? 'Micro actif' : 'Micro'}</span>
     </button>
     {error && <span className="client-mic-error" role="alert">{error}</span>}
